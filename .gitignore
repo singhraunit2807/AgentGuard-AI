@@ -221,3 +221,30 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AgentGuard-AI: local data and secrets
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite3
+*.db
+/keys/
+/logs/
+/reports/
+/datasets/*
+!/datasets/README.md
+/backend/classifier/model/*
+!/backend/classifier/model/README.md
+/samples/malicious_skills/*
+!/samples/malicious_skills/README.md
+node_modules/
+.vercel/
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.ckpt

@@ -42,3 +42,9 @@ Develop on role-specific branches and submit reviewed pull requests to main. Ass
 Local operation is the target. Fail closed on errors. A classifier's low-risk verdict is not proof of safety. No untrusted skill may execute on the host. Generate encrypted private keys outside the repository.
 
 Licensing and external release to be decided by the team.
+
+## Deployment and local development
+
+The browser-only demo in `demo/` is the sole public deployment artifact. It does not call a backend, execute skills, use trained models, or enforce runtime isolation. The real framework remains a local Linux application. See [deployment guide](docs/DEPLOYMENT.md) and [team workflow](docs/TEAM_WORKFLOW.md).
+
+The module folders are scaffolding, not completed security components. Only approved, reviewed changes should be merged to main. Never commit private keys, credentials, model weights, restricted data, or live malicious samples.
