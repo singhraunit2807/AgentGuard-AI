@@ -22,6 +22,17 @@ Skill ingestion → Static analysis → Offline NLP classifier → Policy decisi
 
 Repository initialization. The full research architecture is not yet implemented or validated. The earlier browser preview is a separate limited demonstration and does not run Docker: https://agentguard-ai-preview-singhraunit2807.vercel.app
 
+## Project team
+
+| Name | Team role |
+| --- | --- |
+| Arpit Raj Gupta | Leader |
+| Raunit Singh | Co-Leader |
+| Bittu Kumar | Team Member |
+| Deepak Noniya | Team Member |
+
+Technical module owners and backups will be assigned separately by the team.
+
 ## Team workflow
 
 Develop on role-specific branches and submit reviewed pull requests to main. Assign a primary and backup for each role. Do not commit secrets, private keys, real attack samples, restricted datasets, or private logs. Run security experiments only on authorized isolated systems with dummy credentials.
