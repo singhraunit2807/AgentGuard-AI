@@ -1,26 +1,71 @@
 # AgentGuard-AI
 
-A Zero-Trust Framework for Securing Third-Party Skills in Agentic AI Ecosystems.
+**A Zero-Trust Framework for Securing Third-Party Skills in Agentic AI Ecosystems**
 
-B.Tech CSE seventh-semester research project. Development target: 5–16 December 2026, subject to guide approval.
+AI-assisted security research platform for inspecting agent skills, instructions and software packages before execution. B.Tech CSE seventh-semester team research project.
 
-## Architecture
+**Status (9 December 2026):** Working local research prototype and deployed cloud security console. Separate Public Beta deployed; public scans paused pending activation. This branch is **not yet a complete copy of the validated local source**. Results below are development observations, not GitHub CI results or a production security certification.
 
-Skill ingestion → Static analysis → Offline NLP classifier → Policy decision → Explicit approval and signed permission lockfile → Verified restricted runtime → Audit and report.
+## Live resources
 
-## Project layout
+| Resource | Availability |
+| --- | --- |
+| [Security console](https://agentguard-ai-security.vercel.app/) | Online; scanning requires authentication |
+| [Live API health](https://agentguard-ai-security.vercel.app/health) | Read-only health check |
+| [Security console API docs](https://agentguard-ai-security.vercel.app/docs) | API reference |
+| [Public Beta](https://agentguard-ai-public-beta.vercel.app/) | Deployed, token-free interface; scans paused |
+| [Public Beta API docs](https://agentguard-ai-public-beta.vercel.app/docs) | API reference |
+| [Portfolio case study](https://raunit-cybersecurity.vercel.app/#agentguard-ai) | Project overview |
 
-- `backend/`: FastAPI, analyzers, classifier, lockfile, sandbox and monitoring
-- `frontend/`: React dashboard
-- `datasets/`: dataset metadata and preparation (licensed data stored locally)
-- `samples/`: inert test fixtures
-- `tests/`: unit and integration tests
-- `docker/`: sandbox configuration
-- `docs/`: requirements, interfaces and development notes
+## Implemented and evaluated in the local workspace
 
-## Status
+- Bounded text, folder and ZIP ingestion; static inspection of commands, file access, network activity and dependency references.
+- Offline machine-learning skill classification and prompt-injection research; hybrid review/reject decisions.
+- Dependency reachability, missing references and cycles; local Neo4j integration.
+- SHA-256 integrity checking and ECDSA-signed permission verification.
+- Restricted local gVisor read-only probe for an explicitly approved file; arbitrary execution disabled.
+- Local CLI, FastAPI and HTML/CSS/JavaScript dashboard; authenticated local history and downloadable JSON reports.
+- Separate cloud scanner with no persistent audit history, local key custody or runtime execution.
 
-Repository initialization. The full research architecture is not yet implemented or validated. The earlier browser preview is a separate limited demonstration and does not run Docker: https://agentguard-ai-preview-singhraunit2807.vercel.app
+## Architecture and boundaries
+
+```text
+Skill text / ZIP package
+    -> bounded ingestion and static inspection
+    -> offline ML analysis
+    -> hybrid REVIEW / REJECT decision
+    -> findings, dependency graph, hashes and report
+
+Local-only workflow:
+    explicit operator approval -> signed permission verification
+    -> restricted read-only gVisor probe -> audit
+```
+
+A scan does not grant execution permissions. The sandbox probe is not general untrusted-code execution. The current dashboard uses HTML, CSS and JavaScript; a React implementation is not claimed.
+
+## Validation summary
+
+| Check | Observed result |
+| --- | --- |
+| Latest full local pytest suite | 337 passed, 1 skipped, 0 failures |
+| Local Neo4j integration | Connectivity, persistence and transitive query passed |
+| Restricted signed gVisor probe | READ_VERIFIED; arbitrary execution disabled |
+| Public Beta local tests | Default-off, token-free text/ZIP, origin check, history isolation passed |
+| Public Beta live deployment | Health HTTP 200; scans disabled |
+| Public Beta firewall | First five history requests HTTP 404; next two HTTP 403 |
+
+The source-disjoint skill benchmark does not meet the intended F1 and false-positive targets. See [local validation](docs/LOCAL_VALIDATION.md) for results and limitations. Do not treat model scores as proof of safety.
+
+## Repository layout
+
+- `backend/`: API, analyzers, classifier, integrity/signature and sandbox modules
+- `frontend/`: dashboard development
+- `demo/`: earlier browser preview; newer cloud adapter is in the local release workspace
+- `datasets/`: dataset metadata; restricted data is not committed
+- `samples/`, `tests/`: inert fixtures and tests
+- `docker/`, `docs/`: sandbox configuration and documentation
+
+The latest integrated source and model artifacts are not fully synchronized to GitHub. A fresh clone is not guaranteed to reproduce the local test results.
 
 ## Project team
 
@@ -31,20 +76,12 @@ Repository initialization. The full research architecture is not yet implemented
 | Bittu Kumar | Team Member |
 | Deepak Noniya | Team Member |
 
-Technical module owners and backups will be assigned separately by the team.
+Technical module ownership and contribution records are subject to team review.
 
-## Team workflow
+## Development and security
 
-Develop on role-specific branches and submit reviewed pull requests to main. Assign a primary and backup for each role. Do not commit secrets, private keys, real attack samples, restricted datasets, or private logs. Run security experiments only on authorized isolated systems with dummy credentials.
+Use role-specific branches and reviewed pull requests. Keep the stable deployment and Public Beta isolated. Do not commit tokens, private keys, environment secrets, model weights, restricted datasets, runtime databases, private logs or real malicious samples. Do not expose local execution, signing or administrative services to the internet.
 
-## Security
+See [deployment guide](docs/DEPLOYMENT.md), [local validation](docs/LOCAL_VALIDATION.md) and [team workflow](docs/TEAM_WORKFLOW.md).
 
-Local operation is the target. Fail closed on errors. A classifier's low-risk verdict is not proof of safety. No untrusted skill may execute on the host. Generate encrypted private keys outside the repository.
-
-Licensing and external release to be decided by the team.
-
-## Deployment and local development
-
-The browser-only demo in `demo/` is the sole public deployment artifact. It does not call a backend, execute skills, use trained models, or enforce runtime isolation. The real framework remains a local Linux application. See [deployment guide](docs/DEPLOYMENT.md) and [team workflow](docs/TEAM_WORKFLOW.md).
-
-The module folders are scaffolding, not completed security components. Only approved, reviewed changes should be merged to main. Never commit private keys, credentials, model weights, restricted data, or live malicious samples.
+Licensing and external source release remain subject to team approval.
