@@ -4,7 +4,7 @@
 
 AI-assisted security research platform for inspecting agent skills, instructions and software packages before execution. B.Tech CSE seventh-semester team research project.
 
-**Status (9 December 2026):** Working local research prototype and deployed cloud security console. Separate Public Beta deployed; public scans paused pending activation. This branch is **not yet a complete copy of the validated local source**. Results below are development observations, not GitHub CI results or a production security certification.
+**Status (10 December 2026):** Working local research prototype, deployed cloud security console and separate validated Windows real-time protection prototype (Phase 18). Separate Public Beta deployed; public scans paused pending activation. This branch is **not yet a complete copy of the validated local source**. Results below are development observations, not GitHub CI results or a production security certification.
 
 ## Live resources
 
@@ -26,6 +26,15 @@ AI-assisted security research platform for inspecting agent skills, instructions
 - Restricted local gVisor read-only probe for an explicitly approved file; arbitrary execution disabled.
 - Local CLI, FastAPI and HTML/CSS/JavaScript dashboard; authenticated local history and downloadable JSON reports.
 - Separate cloud scanner with no persistent audit history, local key custody or runtime execution.
+
+## Phase 18 — Real-time protection (local prototype)
+
+- Automatic text/ZIP scanning of a controlled test folder, SHA-256 verification and managed staging with explicit approval.
+- REJECT-triggered quarantine, recovery, activity logs, single-instance silent monitoring and Windows logon startup configuration.
+- Actual scanner-to-quarantine test: static risk 100, REJECT; quarantine and logging passed. Scheduled task observed Running; background scan and safe-file validation passed.
+- Real Downloads integration, reboot testing, production hardening and source synchronization remain pending. This is not a Windows-wide antivirus or installer interception system.
+
+See [Phase 18 implementation and validation](docs/PHASE18_REALTIME_PROTECTION.md).
 
 ## Architecture and boundaries
 
