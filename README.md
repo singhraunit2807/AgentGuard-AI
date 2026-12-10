@@ -18,9 +18,17 @@ Skill ingestion → Static analysis → Offline NLP classifier → Policy decisi
 - `docker/`: sandbox configuration
 - `docs/`: requirements, interfaces and development notes
 
-## Status
+## Status — 11 December 2026 (IST)
 
-Repository initialization. The full research architecture is not yet implemented or validated. The earlier browser preview is a separate limited demonstration and does not run Docker: https://agentguard-ai-preview-singhraunit2807.vercel.app
+**Public beta:** https://agentguard-ai-public-beta.vercel.app/ · [API documentation](https://agentguard-ai-public-beta.vercel.app/docs)
+
+- Hosted static and baseline AI-assisted text scanning and ZIP package scanning were smoke-tested successfully. Scans do not authorize execution. Shared, manually renewed Redis scan budget remains in place.
+- Official logo, favicon and web app manifest deployed; asset endpoints returned HTTP 200.
+- Local Windows real-time protection prototype validated on a controlled test folder; real Downloads integration and reboot verification remain pending. The hosted site does not monitor local devices.
+- Phase 22 authentication: Supabase organization/project and Vercel environment configuration created; database migration and initial account UI are user-reported development progress, not production-validated. Google OAuth, email delivery, account-linked scan recording, individual limits, admin authorization and end-to-end security testing are pending.
+- Remaining order: authentication → GitHub repository scanner → CVE dependency scanner → real-time protection completion → final release.
+
+The currently deployed public beta is distinct from the original repository scaffold. No unverified account features are claimed as live.
 
 ## Project team
 
@@ -45,6 +53,6 @@ Licensing and external release to be decided by the team.
 
 ## Deployment and local development
 
-The browser-only demo in `demo/` is the sole public deployment artifact. It does not call a backend, execute skills, use trained models, or enforce runtime isolation. The real framework remains a local Linux application. See [deployment guide](docs/DEPLOYMENT.md) and [team workflow](docs/TEAM_WORKFLOW.md).
+The deployed public beta uses a separate FastAPI deployment under `demo/` with read-only analysis. The repository source may lag the deployed build; this progress update is not a source synchronization or a completed authentication release. The local framework remains separate. See [deployment guide](docs/DEPLOYMENT.md) and [team workflow](docs/TEAM_WORKFLOW.md).
 
 The module folders are scaffolding, not completed security components. Only approved, reviewed changes should be merged to main. Never commit private keys, credentials, model weights, restricted data, or live malicious samples.
