@@ -56,6 +56,18 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
         return FileResponse(ROOT / "frontend" / "index.html")
 
 
+    @app.get("/robots.txt", include_in_schema=False)
+    def robots_txt():
+        return FileResponse(ROOT / "frontend" / "robots.txt", media_type="text/plain")
+
+    @app.get("/sitemap.xml", include_in_schema=False)
+    def sitemap_xml():
+        return FileResponse(ROOT / "frontend" / "sitemap.xml", media_type="application/xml")
+
+    @app.get("/google72c38e84535edcb3.html", include_in_schema=False)
+    def google_site_verification():
+        return FileResponse(ROOT / "frontend" / "google72c38e84535edcb3.html", media_type="text/html")
+
     @app.get("/branding/{name}", include_in_schema=False)
     def branding_asset(name: str):
         types = {
@@ -77,6 +89,7 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
     @app.get("/auth", include_in_schema=False)
     def auth_page():
         return FileResponse(ROOT / "frontend" / "auth.html", media_type="text/html", headers={
+            "X-Robots-Tag": "noindex",
             "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self' https://wusyzcicslkjwfgwsicm.supabase.co; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
         })
 
