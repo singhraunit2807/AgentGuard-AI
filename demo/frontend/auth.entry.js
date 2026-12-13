@@ -22,8 +22,11 @@ async function loadHistory() {
  const g=generation; $('historynotice').textContent='Loading...';
  const data=await accountRequest('/api/v1/account/history');
  if(g!==generation || $('account').hidden)return;
+ renderHistory(data.history);
+}
+function renderHistory(history) {
  $('historylist').replaceChildren();
- const rows=Array.isArray(data.history)?data.history:[];
+ const rows=Array.isArray(history)?history:[];
  $('historynotice').textContent=rows.length?'Latest '+rows.length+' records.':'No saved scans yet.';
  for(const item of rows){const li=document.createElement('li');li.textContent=[item.scan_type,item.verdict,item.risk_score==null?'No score':String(item.risk_score),new Date(item.created_at).toLocaleString()].join(' | ');$('historylist').append(li);}
 }
@@ -32,13 +35,14 @@ async function showAccount() {
  const g=++generation;
  const {session}=check(await auth.auth.getSession());
  if(!session){screen('guest');return;}
- const status=await accountRequest('/api/v1/account/status');
+ const status=await accountRequest('/api/v1/account/status?include_history=true');
  if(g!==generation || recovery)return;
  if(!status.authenticated)throw Error('Session verification failed.');
  $('identity').textContent=session.user.email||'Signed-in account';
  $('profileinfo').textContent='Verified account';
  $('accountlimit').textContent='Daily account limit: '+status.daily_limit+' scans (UTC). Shared global limits also apply.';
- screen('account');note('Signed in.');await loadHistory();
+ screen('account');note('Signed in.');
+ if(status.history_unavailable){$('historylist').replaceChildren();$('historynotice').textContent='History unavailable. Use Refresh scan history to retry.';}else{renderHistory(status.history);}
 }
 async function scan(path,body,type) {
  const g=generation; $('scanresult').textContent='Scanning...';

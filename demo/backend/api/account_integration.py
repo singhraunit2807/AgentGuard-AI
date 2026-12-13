@@ -96,20 +96,9 @@ def install_account_security(app):
         route.app = protect(route.app, kind)
         print("Connected:", route.path, kind)
 
-    @app.get("/api/v1/account/status")
-    def account_status(authorization: str = Header(default="")):
-        security.verify_user(authorization)
-        return JSONResponse(
-            {"authenticated": True, "daily_limit": 10},
-            headers={"Cache-Control": "no-store"}
-        )
-
-    @app.get("/api/v1/account/history")
-    def history(authorization: str = Header(default="")):
-        uid = security.verify_user(authorization)
+    def read_history(uid, authorization):
         token = authorization.partition(" ")[2]
-
-        rows = security.request(
+        return security.request(
             "/rest/v1/scan_history"
             "?select=scan_type,risk_score,verdict,created_at"
             "&user_id=eq." + uid +
@@ -117,10 +106,29 @@ def install_account_security(app):
             token=token
         )
 
-        return JSONResponse(
-            {"history": rows},
-            headers={"Cache-Control": "no-store"}
-        )
+    @app.get("/api/v1/account/status")
+    def account_status(authorization: str = Header(default=""), include_history: bool = False):
+        uid = security.verify_user(authorization)
+        payload = {"authenticated": True, "daily_limit": 10}
+        if include_history:
+            try:
+                rows = read_history(uid, authorization)
+                if not isinstance(rows, list):
+                    raise HTTPException(503, "History unavailable")
+                payload["history"] = rows
+            except HTTPException as exc:
+                # A history outage must not block an otherwise verified account.
+                # Invalid credentials and all other failures still fail closed.
+                if exc.status_code != 503:
+                    raise
+                payload["history_unavailable"] = True
+        return JSONResponse(payload, headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/v1/account/history")
+    def history(authorization: str = Header(default="")):
+        uid = security.verify_user(authorization)
+        rows = read_history(uid, authorization)
+        return JSONResponse({"history": rows}, headers={"Cache-Control": "no-store"})
 
     @app.get("/api/v1/admin/status")
     def admin_status(authorization: str = Header(default="")):
