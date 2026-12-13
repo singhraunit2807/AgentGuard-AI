@@ -4,23 +4,18 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.routing import APIRoute
 from starlette.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
-from starlette.datastructures import Headers
 from backend.api import account_security as security
 
 logger = logging.getLogger(__name__)
 
 def protect(original, scan_type):
     async def wrapped(scope, receive, send):
-        authorization = Headers(scope=scope).get("authorization")
-
-        # Existing guest scanner remains unchanged.
-        if authorization is None:
-            return await original(scope, receive, send)
-
+        # Only the server-side guard sets this ASGI scope value.
+        # Fail closed if a route is ever reached without verified identity.
+        uid = scope.get("agentguard_verified_uid")
         try:
-            uid = await run_in_threadpool(
-                security.verify_user, authorization
-            )
+            if not uid:
+                raise HTTPException(401, "Login required")
             await run_in_threadpool(
                 security.enforce_quota, uid
             )

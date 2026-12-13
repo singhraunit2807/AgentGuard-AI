@@ -37,7 +37,7 @@ async function showAccount() {
  if(!status.authenticated)throw Error('Session verification failed.');
  $('identity').textContent=session.user.email||'Signed-in account';
  $('profileinfo').textContent='Verified account';
- $('accountlimit').textContent='Daily account limit: '+status.daily_limit+' scans (UTC). Guest and global limits also apply.';
+ $('accountlimit').textContent='Daily account limit: '+status.daily_limit+' scans (UTC). Shared global limits also apply.';
  screen('account');note('Signed in.');await loadHistory();
 }
 async function scan(path,body,type) {
@@ -59,7 +59,7 @@ try {
  $('googlelogin').addEventListener('click',()=>run(async()=>{check(await auth.auth.signInWithOAuth({provider:'google',options:{redirectTo:callback}}));}));
  $('refreshhistory').addEventListener('click',()=>run(loadHistory));
  $('accounttext').addEventListener('submit',()=>run(async()=>{await scan('/api/v1/scan',JSON.stringify({text:$('scantext').value}),'application/json');}));
- $('accountzip').addEventListener('submit',()=>run(async()=>{const file=$('scanzip').files[0];if(!file||file.size>524288)throw Error('Choose a ZIP of at most 512 KiB.');await scan('/api/v1/package',file,'application/zip');}));
+ $('accountzip').addEventListener('submit',()=>run(async()=>{const file=$('scanzip').files[0];if(!file||file.size>2097152)throw Error('Choose a ZIP of at most 2 MiB.');await scan('/api/v1/package',file,'application/zip');}));
  $('admincheck').addEventListener('click',()=>run(async()=>{const g=generation;try{const data=await accountRequest('/api/v1/admin/status');if(g===generation&&!$('account').hidden)$('adminstatus').textContent=data.administrator?'Administrator access verified.':'Administrator access unavailable.';}catch(e){if(g===generation&&!$('account').hidden)$('adminstatus').textContent=e.status===403?'Regular user: admin access denied.':e.message;}}));
  $('login').addEventListener('submit',()=>run(async()=>{check(await auth.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}));$('password').value='';await showAccount();}));
  $('register').addEventListener('submit',()=>run(async()=>{const data=check(await auth.auth.signUp({email:$('regemail').value.trim(),password:$('regpassword').value,options:{emailRedirectTo:callback}}));$('regpassword').value='';if(data.session){await showAccount();}else{mode('login');note('If registration is available, check your inbox for a confirmation link.');}}));

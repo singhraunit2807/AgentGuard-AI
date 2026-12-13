@@ -5,6 +5,8 @@ import time
 from collections import deque
 
 from backend.api.global_quota import reserve
+from backend.api import account_security as security
+from fastapi import HTTPException
 
 from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
@@ -65,8 +67,20 @@ class APIGuard:
                 return await deny(400, "Invalid content length")
             if declared > limit:
                 return await deny(413, "Request body too large")
+        # Reject missing/malformed credentials without contacting Supabase or Redis.
+        authorization = headers.get("authorization", "")
+        scheme, _, token = authorization.partition(" ")
+        if scheme.lower() != "bearer" or not token or len(token) > 8192:
+            return await deny(401, "Login required", {"Cache-Control": "no-store"})
         if not self.permit():
             return await deny(429, "Scanner rate limit reached", {"Retry-After": str(self.window)})
+
+        # Rate-limit before remote verification; never reserve shared quota for invalid sessions.
+        try:
+            uid = await asyncio.to_thread(security.verify_user, authorization)
+        except HTTPException as exc:
+            return await deny(exc.status_code, exc.detail, {"Cache-Control": "no-store"})
+        scope["agentguard_verified_uid"] = uid
 
         quota = await asyncio.to_thread(reserve)
         if quota == 0:

@@ -21,6 +21,7 @@ from backend.classifier.skill_classifier import SkillClassifier
 from backend.classifier.hybrid_policy import hybrid_decision
 from backend.api.api_guard import APIGuard
 from backend.api.response_security import install_security
+from backend.api.account_integration import install_account_security
 
 ROOT = Path(__file__).resolve().parent
 
@@ -82,6 +83,10 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
     @app.get("/auth/client.js", include_in_schema=False)
     def auth_client():
         return FileResponse(ROOT / "frontend" / "auth.bundle.js", media_type="application/javascript")
+
+    @app.get("/auth/workspace.js", include_in_schema=False)
+    def workspace_auth_client():
+        return FileResponse(ROOT / "frontend" / "auth.workspace.bundle.js", media_type="application/javascript")
 
     @app.get("/auth/config", include_in_schema=False)
     def auth_config():
@@ -161,11 +166,8 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
         finally:
             gate.release()
 
+    install_account_security(app)
     return app
 
 
 app = create_app()
-
-# AGENTGUARD_ACCOUNT_INTEGRATION
-from backend.api.account_integration import install_account_security
-install_account_security(app)
