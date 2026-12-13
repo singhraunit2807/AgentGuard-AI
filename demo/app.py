@@ -1,0 +1,171 @@
+"""Isolated public beta scanner. Public scans are disabled by default."""
+import asyncio
+import os
+import tempfile
+from pathlib import Path
+from urllib.parse import urlsplit
+from threading import BoundedSemaphore
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
+from starlette.concurrency import run_in_threadpool
+from starlette.requests import ClientDisconnect
+from pydantic import BaseModel, Field
+
+from backend.analyzer.static_analyzer import scan_skill
+from backend.analyzer.package_analyzer import scan_package_snapshot
+from backend.analyzer.package_snapshot import capture_package_snapshot
+from backend.analyzer.archive_ingestion import MAX_ARCHIVE_SIZE
+from backend.lockfile.file_integrity import hash_snapshot
+from backend.classifier.skill_classifier import SkillClassifier
+from backend.classifier.hybrid_policy import hybrid_decision
+from backend.api.api_guard import APIGuard
+from backend.api.response_security import install_security
+
+ROOT = Path(__file__).resolve().parent
+
+
+class ScanRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=65536)
+
+
+def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
+    if public_enabled is None:
+        public_enabled = os.environ.get("AGENTGUARD_PUBLIC_BETA_ENABLED") == "1"
+    origin = allowed_origin or os.environ.get("AGENTGUARD_BETA_ORIGIN", "")
+    if public_enabled:
+        url = urlsplit(origin)
+        if (not url.netloc or url.username or url.password or url.path or
+                url.query or url.fragment or
+                (url.scheme != "https" and origin != "http://127.0.0.1:8002")):
+            raise ValueError("Public beta requires an exact HTTPS origin")
+    classifier = classifier if classifier is not None else SkillClassifier()
+    gate = BoundedSemaphore(1)
+    app = FastAPI(title="AgentGuard-AI Public Beta", version="0.17.0", redirect_slashes=False)
+    app.add_middleware(APIGuard, enabled=public_enabled, origin=origin,
+                       max_requests=10, window=60)
+    install_security(app)
+
+    def acquire():
+        if not gate.acquire(blocking=False):
+            raise HTTPException(503, "Scanner busy", headers={"Retry-After": "2"})
+
+    @app.get("/", include_in_schema=False)
+    def dashboard():
+        return FileResponse(ROOT / "frontend" / "index.html")
+
+
+    @app.get("/branding/{name}", include_in_schema=False)
+    def branding_asset(name: str):
+        types = {
+            "agentguard-favicon.ico": "image/x-icon",
+            "agentguard-favicon.png": "image/png",
+            "agentguard-icon-192.png": "image/png",
+            "agentguard-icon-512.png": "image/png",
+            "manifest.json": "application/manifest+json"
+        }
+        if name not in types:
+            from fastapi import HTTPException
+            raise HTTPException(404)
+        return FileResponse(
+            ROOT / "frontend" / name,
+            media_type=types[name]
+        )
+
+    # AgentGuard account UI (public configuration only)
+    @app.get("/auth", include_in_schema=False)
+    def auth_page():
+        return FileResponse(ROOT / "frontend" / "auth.html", media_type="text/html", headers={
+            "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self' https://wusyzcicslkjwfgwsicm.supabase.co; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        })
+
+    @app.get("/auth/client.js", include_in_schema=False)
+    def auth_client():
+        return FileResponse(ROOT / "frontend" / "auth.bundle.js", media_type="application/javascript")
+
+    @app.get("/auth/config", include_in_schema=False)
+    def auth_config():
+        import os
+        from fastapi.responses import JSONResponse
+        url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+        key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "").strip()
+        if url != "https://wusyzcicslkjwfgwsicm.supabase.co" or not key.startswith("sb_publishable_"):
+            return JSONResponse({"detail": "Authentication is not configured"}, status_code=503)
+        return JSONResponse({"url": url, "key": key})
+
+    @app.get("/health")
+    def health():
+        return {"status": "online", "deployment": "public_beta",
+                "public_scans_enabled": bool(public_enabled),
+                "audit_persistence": False, "execution_enabled": False}
+
+    @app.post("/api/v1/scan")
+    def scan(request: ScanRequest):
+        if len(request.text.encode("utf-8")) > 65536:
+            raise HTTPException(413, "Input too large")
+        acquire()
+        try:
+            try:
+                static = scan_skill(request.text)
+            except (ValueError, TypeError, RecursionError):
+                raise HTTPException(422, "Invalid skill") from None
+            try:
+                ai = classifier.classify(request.text)
+            except Exception:
+                ai = {"status": "UNAVAILABLE"}
+            if not isinstance(ai, dict):
+                ai = {"status": "UNAVAILABLE"}
+            decision = hybrid_decision(static["verdict"], ai)
+            if not decision["ai_result_valid"]:
+                ai = {"status": "UNAVAILABLE"}
+            return {"skill_name": static["skill_name"], "static_report": static,
+                    "ai_report": ai, "verdict": decision["verdict"],
+                    "hybrid_report": decision,
+                    "audit_persisted": False, "execution_enabled": False}
+        finally:
+            gate.release()
+
+    def analyze_zip(data):
+        with tempfile.TemporaryDirectory() as directory:
+            package = Path(directory) / "package.zip"
+            package.write_bytes(data)
+            try:
+                snapshot = capture_package_snapshot(package)
+                result = scan_package_snapshot(snapshot, "package.zip", classifier=classifier)
+                result["file_hashes"] = hash_snapshot(snapshot)
+            except (ValueError, TypeError, RecursionError, OSError):
+                raise HTTPException(422, "Invalid or unsupported package") from None
+            result["audit_persisted"] = False
+            return result
+
+    @app.post("/api/v1/package")
+    async def package(request: Request):
+        if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/zip":
+            raise HTTPException(415, "Expected application/zip")
+        acquire()
+        try:
+            data = bytearray()
+            try:
+                async with asyncio.timeout(15):
+                    async for chunk in request.stream():
+                        if len(data) + len(chunk) > MAX_ARCHIVE_SIZE:
+                            raise HTTPException(413, "ZIP exceeds 2 MiB")
+                        data.extend(chunk)
+            except TimeoutError:
+                raise HTTPException(408, "Upload timed out") from None
+            except ClientDisconnect:
+                raise HTTPException(400, "Upload disconnected") from None
+            if not data:
+                raise HTTPException(422, "Empty package")
+            return await run_in_threadpool(analyze_zip, bytes(data))
+        finally:
+            gate.release()
+
+    return app
+
+
+app = create_app()
+
+# AGENTGUARD_ACCOUNT_INTEGRATION
+from backend.api.account_integration import install_account_security
+install_account_security(app)
