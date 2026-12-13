@@ -30,6 +30,22 @@ Skill ingestion → Static analysis → Offline NLP classifier → Policy decisi
 
 The currently deployed public beta is distinct from the original repository scaffold. No unverified account features are claimed as live.
 
+## Phase 24 — Local LLM research (13 December 2026)
+
+Custom CPU LoRA fine-tuning of Qwen2.5-0.5B-Instruct, using 128 prompt-injection training examples. The model is fine-tuned, not trained from scratch.
+
+| Metric | Original base | LoRA V1 | LoRA V2 |
+| --- | ---: | ---: | ---: |
+| Accuracy | 50.00% | 77.59% | 90.52% |
+| Precision | — | 88.64% | 91.53% |
+| Recall | — | 65.00% | 90.00% |
+| F1 | — | 75.00% | 90.76% |
+| False negatives | — | 21 | 6 |
+
+Results reported from the reused 116-example test split. V2 improved accuracy by 40.52 percentage points over the base. The V2-only smoke test initially passed 7/12; after hybrid rule changes the local regression and additional challenge tests passed 24/24 (zero missed threats and zero benign flags in those cases). These curated cases include rule-development examples and are not independent security certification.
+
+A separate local FastAPI prototype passed its regression checks. It uses local model weights and no external AI inference provider, with execution authorization disabled. The hosted public beta remains separate; the trained LLM is not running on Vercel. Physical network-disconnection testing, main-application UI wiring and synchronization of the actual Windows training files remain pending. Raw datasets, credentials and weights are excluded from this status update.
+
 ## Project team
 
 | Name | Team role |
