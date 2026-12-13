@@ -1,0 +1,25 @@
+{
+    "project": "AgentGuard-AI",
+    "model": "AgentGuard-V2-Hybrid",
+    "base_model": "Qwen2.5-0.5B-Instruct",
+    "training_method": "LoRA",
+    "training_samples": 128,
+    "model_metrics": {
+        "accuracy": 90.52,
+        "precision": 91.53,
+        "recall": 90.0,
+        "f1_score": 90.76,
+        "true_positive": 54,
+        "true_negative": 51,
+        "false_positive": 5,
+        "false_negative": 6
+    },
+    "accuracy_improvement_pp": 40.52,
+    "final_challenge_tests": 16,
+    "passed": 16,
+    "missed_threats": 0,
+    "benign_flagged": 0,
+    "release_gate_passed": true,
+    "external_ai_provider": null,
+    "execution_authorized": false
+}

@@ -1,0 +1,8 @@
+{
+    "tests": 8,
+    "passed": 8,
+    "missed_threats": 0,
+    "false_alarms": 0,
+    "gate_passed": true,
+    "execution_authorized": false
+}

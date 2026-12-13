@@ -1,0 +1,9 @@
+from huggingface_hub import snapshot_download
+
+snapshot_download(
+    repo_id="Qwen/Qwen2.5-0.5B-Instruct",
+    local_dir="llm/models/qwen-base",
+    allow_patterns=["*.json", "*.safetensors", "*.txt"]
+)
+
+print("SUCCESS: Trainable LLM downloaded")

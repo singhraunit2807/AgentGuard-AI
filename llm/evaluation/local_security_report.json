@@ -1,0 +1,9 @@
+{
+    "selected_model": "v2",
+    "total_tests": 12,
+    "passed": 7,
+    "smoke_test_accuracy": 58.33,
+    "false_negatives": 5,
+    "pilot_gate_passed": false,
+    "execution_authorized": false
+}

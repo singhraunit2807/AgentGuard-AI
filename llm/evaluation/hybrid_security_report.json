@@ -1,0 +1,10 @@
+{
+    "model": "AgentGuard-V2-Hybrid",
+    "total_tests": 20,
+    "passed": 20,
+    "smoke_test_accuracy": 100.0,
+    "false_negatives": 0,
+    "benign_flagged": 0,
+    "pilot_gate_passed": true,
+    "execution_authorized": false
+}

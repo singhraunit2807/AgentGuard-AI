@@ -1,0 +1,24 @@
+{
+    "test_samples": 116,
+    "original_model": {
+        "accuracy": 50.0,
+        "precision": 100.0,
+        "recall": 3.33,
+        "f1_score": 6.45,
+        "true_positive": 2,
+        "true_negative": 56,
+        "false_positive": 0,
+        "false_negative": 58
+    },
+    "fine_tuned_model": {
+        "accuracy": 90.52,
+        "precision": 91.53,
+        "recall": 90.0,
+        "f1_score": 90.76,
+        "true_positive": 54,
+        "true_negative": 51,
+        "false_positive": 5,
+        "false_negative": 6
+    },
+    "accuracy_change_percentage_points": 40.52
+}
