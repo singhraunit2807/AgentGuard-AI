@@ -18,17 +18,18 @@ Skill ingestion → Static analysis → Offline NLP classifier → Policy decisi
 - `docker/`: sandbox configuration
 - `docs/`: requirements, interfaces and development notes
 
-## Status — 11 December 2026 (IST)
+## Status — 14 December 2026 (IST)
 
-**Public beta:** https://agentguard-ai-public-beta.vercel.app/ · [API documentation](https://agentguard-ai-public-beta.vercel.app/docs)
+**Public beta:** [Live security console](https://agentguard-ai-public-beta.vercel.app/) · [Login / Register](https://agentguard-ai-public-beta.vercel.app/auth) · [API health](https://agentguard-ai-public-beta.vercel.app/health) · [API documentation](https://agentguard-ai-public-beta.vercel.app/docs)
 
-- Hosted static and baseline AI-assisted text scanning and ZIP package scanning were smoke-tested successfully. Scans do not authorize execution. Shared, manually renewed Redis scan budget remains in place.
-- Official logo, favicon and web app manifest deployed; asset endpoints returned HTTP 200.
-- Local Windows real-time protection prototype validated on a controlled test folder; real Downloads integration and reboot verification remain pending. The hosted site does not monitor local devices.
-- Phase 22 authentication: Supabase organization/project and Vercel environment configuration created; database migration and initial account UI are user-reported development progress, not production-validated. Google OAuth, email delivery, account-linked scan recording, individual limits, admin authorization and end-to-end security testing are pending.
-- Remaining order: authentication → GitHub repository scanner → CVE dependency scanner → real-time protection completion → final release.
+- Homepage and research information are public; text and ZIP scans require login, enforced on both frontend and backend. Email/password and Google sign-in are implemented.
+- Private account scan history, admin authorization, atomic 10-scan daily user quotas (UTC), and shared Redis scan-budget safeguards are implemented. Anonymous scan rejection passed local and staged integration tests; live private endpoints returned HTTP 401. Scans never authorize execution.
+- Google Search Console ownership and sitemap verification completed. The official URL Inspection API returned `PASS`, `Submitted and indexed`, `INDEXING_ALLOWED`, and the correct Google canonical URL on 14 December 2026. Keyword ranking is not yet verified.
+- Technical SEO (title, description, canonical URL, robots.txt, sitemap.xml and structured data) is deployed. [Sitemap](https://agentguard-ai-public-beta.vercel.app/sitemap.xml).
+- Official branding and the Phase 24 research section are deployed. Local Windows real-time protection was validated on a controlled test folder; real Downloads integration and reboot verification remain pending.
+- Remaining development: GitHub repository scanner, CVE dependency scanner, real-time protection completion and final system integration.
 
-The currently deployed public beta is distinct from the original repository scaffold. No unverified account features are claimed as live.
+The deployed Public Beta is a research prototype, not a security guarantee. The separate custom LLM remains local. The release branch is synchronized with the hosted beta source; main remains subject to team review.
 
 ## Phase 24 — Local LLM research (13 December 2026)
 
@@ -69,6 +70,6 @@ Licensing and external release to be decided by the team.
 
 ## Deployment and local development
 
-The deployed public beta uses a separate FastAPI deployment under `demo/` with read-only analysis. The repository source may lag the deployed build; this progress update is not a source synchronization or a completed authentication release. The local framework remains separate. See [deployment guide](docs/DEPLOYMENT.md) and [team workflow](docs/TEAM_WORKFLOW.md).
+The deployed public beta uses a separate FastAPI deployment under `demo/` with read-only analysis. The current hosted beta source and authentication/SEO release are synchronized on the release branch. The original local framework and main branch remain separate pending team review. See [deployment guide](docs/DEPLOYMENT.md) and [team workflow](docs/TEAM_WORKFLOW.md).
 
 The module folders are scaffolding, not completed security components. Only approved, reviewed changes should be merged to main. Never commit private keys, credentials, model weights, restricted data, or live malicious samples.
