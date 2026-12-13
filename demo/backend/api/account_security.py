@@ -85,7 +85,7 @@ def enforce_quota(user_id):
 def record_history(user_id, scan_type, risk_score, verdict):
     user_id = str(UUID(user_id))
 
-    if scan_type not in ("text", "zip"):
+    if scan_type not in ("text", "zip", "github"):
         raise ValueError("Invalid scan type")
 
     if risk_score is not None:

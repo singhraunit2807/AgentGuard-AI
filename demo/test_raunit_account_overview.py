@@ -12,6 +12,8 @@ app = FastAPI()
 def scan(): return {'verdict':'REVIEW'}
 @app.post('/api/v1/package')
 def package(): return {'verdict':'REVIEW'}
+@app.post('/api/v1/github')
+def github(): return {'verdict':'REVIEW'}
 install_account_security(app)
 calls = []
 mode = 'normal'

@@ -38,7 +38,7 @@ class APIGuard:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         path = scope.get("path", "")
-        if path not in {"/api/v1/scan", "/api/v1/package"}:
+        if path not in {"/api/v1/scan", "/api/v1/package", "/api/v1/github"}:
             return await self.app(scope, receive, send)
 
         async def deny(status, detail, headers=None):
@@ -53,10 +53,10 @@ class APIGuard:
         if headers.get("origin") != self.origin:
             return await deny(403, "Use the beta website directly")
         # Origin checking reduces browser cross-site abuse; it is not authentication.
-        expected = "application/json" if path.endswith("/scan") else "application/zip"
+        expected = "application/zip" if path.endswith("/package") else "application/json"
         if headers.get("content-type", "").split(";")[0].strip().lower() != expected:
             return await deny(415, "Unsupported content type")
-        limit = self.max_bytes if path.endswith("/scan") else 2097152
+        limit = 2048 if path == "/api/v1/github" else (self.max_bytes if path.endswith("/scan") else 2097152)
         length = headers.get("content-length")
         if length is not None:
             try:

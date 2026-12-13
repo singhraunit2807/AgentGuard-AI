@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from backend.analyzer.static_analyzer import scan_skill
 from backend.analyzer.package_analyzer import scan_package_snapshot
 from backend.analyzer.package_snapshot import capture_package_snapshot
+from backend.analyzer.github_ingestion import (RepositoryError, parse_repository_url, download_archive, snapshot_repository)
 from backend.analyzer.archive_ingestion import MAX_ARCHIVE_SIZE
 from backend.lockfile.file_integrity import hash_snapshot
 from backend.classifier.skill_classifier import SkillClassifier
@@ -28,6 +29,10 @@ ROOT = Path(__file__).resolve().parent
 
 class ScanRequest(BaseModel):
     text: str = Field(min_length=1, max_length=65536)
+
+
+class GitHubScanRequest(BaseModel):
+    url: str = Field(min_length=1, max_length=256)
 
 
 def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
@@ -176,6 +181,29 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
             if not data:
                 raise HTTPException(422, "Empty package")
             return await run_in_threadpool(analyze_zip, bytes(data))
+        finally:
+            gate.release()
+
+    @app.post("/api/v1/github")
+    def scan_github(request: GitHubScanRequest):
+        try:
+            owner, repo = parse_repository_url(request.url)
+        except RepositoryError as exc:
+            raise HTTPException(exc.status, exc.detail) from None
+        acquire()
+        try:
+            try:
+                data = download_archive(owner, repo)
+                snapshot = snapshot_repository(data)
+                result = scan_package_snapshot(snapshot, owner + "/" + repo, classifier=classifier)
+                result["file_hashes"] = hash_snapshot(snapshot)
+            except RepositoryError as exc:
+                raise HTTPException(exc.status, exc.detail) from None
+            except (ValueError, TypeError, RecursionError, OSError):
+                raise HTTPException(422, "Invalid or unsupported repository package") from None
+            result.update({"scan_type": "github", "repository_url": "https://github.com/" + owner + "/" + repo,
+                           "source_ref": "HEAD", "audit_persisted": False, "execution_enabled": False})
+            return result
         finally:
             gate.release()
 

@@ -79,7 +79,8 @@ def install_account_security(app):
 
     mapping = {
         '/api/v1/scan': "text",
-        '/api/v1/package': "zip"
+        '/api/v1/package': "zip",
+        '/api/v1/github': "github"
     }
 
     candidates = []
@@ -89,7 +90,7 @@ def install_account_security(app):
             if route.path in mapping:
                 candidates.append((route, mapping[route.path]))
 
-    if sorted(k for _, k in candidates) != ["text", "zip"]:
+    if sorted(k for _, k in candidates) != ["github", "text", "zip"]:
         raise RuntimeError("Scanner mapping verification failed")
 
     for route, kind in candidates:
