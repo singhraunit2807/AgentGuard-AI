@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from backend.analyzer.static_analyzer import scan_skill
 from backend.analyzer.package_analyzer import scan_package_snapshot
+from backend.analyzer.vulnerability_scanner import apply_vulnerability_report
 from backend.analyzer.package_snapshot import capture_package_snapshot
 from backend.analyzer.github_ingestion import (RepositoryError, parse_repository_url, download_archive, snapshot_repository)
 from backend.analyzer.archive_ingestion import MAX_ARCHIVE_SIZE
@@ -148,13 +149,14 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
         finally:
             gate.release()
 
-    def analyze_zip(data):
+    def analyze_zip(data, check_cve=False):
         with tempfile.TemporaryDirectory() as directory:
             package = Path(directory) / "package.zip"
             package.write_bytes(data)
             try:
                 snapshot = capture_package_snapshot(package)
                 result = scan_package_snapshot(snapshot, "package.zip", classifier=classifier)
+                if check_cve: apply_vulnerability_report(result, snapshot)
                 result["file_hashes"] = hash_snapshot(snapshot)
             except (ValueError, TypeError, RecursionError, OSError):
                 raise HTTPException(422, "Invalid or unsupported package") from None
@@ -162,7 +164,7 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
             return result
 
     @app.post("/api/v1/package")
-    async def package(request: Request):
+    async def package(request: Request, check_cve: bool = False):
         if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/zip":
             raise HTTPException(415, "Expected application/zip")
         acquire()
@@ -180,12 +182,12 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
                 raise HTTPException(400, "Upload disconnected") from None
             if not data:
                 raise HTTPException(422, "Empty package")
-            return await run_in_threadpool(analyze_zip, bytes(data))
+            return await run_in_threadpool(analyze_zip, bytes(data), check_cve)
         finally:
             gate.release()
 
     @app.post("/api/v1/github")
-    def scan_github(request: GitHubScanRequest):
+    def scan_github(request: GitHubScanRequest, check_cve: bool = False):
         try:
             owner, repo = parse_repository_url(request.url)
         except RepositoryError as exc:
@@ -196,6 +198,7 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
                 data = download_archive(owner, repo)
                 snapshot = snapshot_repository(data)
                 result = scan_package_snapshot(snapshot, owner + "/" + repo, classifier=classifier)
+                if check_cve: apply_vulnerability_report(result, snapshot)
                 result["file_hashes"] = hash_snapshot(snapshot)
             except RepositoryError as exc:
                 raise HTTPException(exc.status, exc.detail) from None
