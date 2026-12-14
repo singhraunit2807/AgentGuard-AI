@@ -22,12 +22,15 @@ Skill ingestion → Static analysis → Offline NLP classifier → Policy decisi
 
 **Public beta:** [Live security console](https://agentguard-ai-public-beta.vercel.app/) · [Login / Register](https://agentguard-ai-public-beta.vercel.app/auth) · [API health](https://agentguard-ai-public-beta.vercel.app/health) · [API documentation](https://agentguard-ai-public-beta.vercel.app/docs)
 
-- Homepage and research information are public; text and ZIP scans require login, enforced on both frontend and backend. Email/password and Google sign-in are implemented.
+- Homepage and research information are public; text, ZIP and public GitHub repository scans require login, enforced on both frontend and backend. Email/password and Google sign-in are implemented.
 - Private account scan history, admin authorization, atomic 10-scan daily user quotas (UTC), and shared Redis scan-budget safeguards are implemented. Anonymous scan rejection passed local and staged integration tests; live private endpoints returned HTTP 401. Scans never authorize execution.
 - Google Search Console ownership and sitemap verification completed. The official URL Inspection API returned `PASS`, `Submitted and indexed`, `INDEXING_ALLOWED`, and the correct Google canonical URL on 14 December 2026. Keyword ranking is not yet verified.
 - Technical SEO (title, description, canonical URL, robots.txt, sitemap.xml and structured data) is deployed. [Sitemap](https://agentguard-ai-public-beta.vercel.app/sitemap.xml).
-- Official branding and the Phase 24 research section are deployed. Local Windows real-time protection was validated on a controlled test folder; real Downloads integration and reboot verification remain pending.
-- Remaining development: GitHub repository scanner, CVE dependency scanner, real-time protection completion and final system integration.
+- Phase 19: optional OSV batch advisory lookup for exact PyPI/npm dependency versions in ZIP and GitHub scans; one request for up to 32 package versions. Live OSV smoke test detected four known advisories. CVSS and complete transitive resolution are not implemented.
+- Phase 20: bounded public GitHub default-branch archive scanning is live. No repository code execution, private repository support or GitHub token requirement; local archive download and integration tests passed.
+- RAUNIT: account dashboard startup requests reduced from two to one; Supabase application requests from three to two in offline request-count tests. Provider-wide usage and billing savings are not verified.
+- Official branding and the Phase 24 research section are deployed. Phase 21 Windows Downloads report-only monitoring is active on the tested local PC. A new benign file was analyzed with matching SHA-256 and no modification; the existing scheduled task reported running. Automatic launch after a fresh reboot is not independently verified. See [Phase 21 source and validation](windows_protection/README.md).
+- Remaining development: independent Windows startup verification, final system integration and local LLM integration. Authenticated browser smoke tests for the latest hosted scanners remain outstanding.
 
 The deployed Public Beta is a research prototype, not a security guarantee. The separate custom LLM remains local. The release branch is synchronized with the hosted beta source; main remains subject to team review.
 
