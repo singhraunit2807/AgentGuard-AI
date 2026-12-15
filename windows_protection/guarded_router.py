@@ -60,6 +60,18 @@ def decide(intent):
         return "DENY"
     return parse_decision(json.loads(data)["message"]["content"])
 
+def route(intent, approved, classifier=decide):
+    """The trusted UI/CLI supplies approval separately from model output."""
+    if approved is False:
+        return "ANSWER"
+    if approved is not True:
+        return "DENY"
+    try:
+        decision = classifier(intent)
+        return "SCAN" if decision == "SCAN" else "DENY"
+    except Exception:
+        return "DENY"
+
 async def scan(text, decision, approved):
     if not allowed(decision, approved, text):
         raise RuntimeError("Permission denied")
@@ -104,35 +116,51 @@ def self_test():
     if not all(checks):
         raise RuntimeError("Permission/parser regression failed")
     print("PASS: 14 deterministic permission/parser checks", flush=True)
+    def must_not_call(_):
+        raise AssertionError("Unapproved request reached classifier")
+    routing_checks = [
+        route("Ordinary question", False, must_not_call) == "ANSWER",
+        route("Security question", False, lambda _: "SCAN") == "ANSWER",
+        route("Security question", None, must_not_call) == "DENY",
+        route("Security question", 1, must_not_call) == "DENY",
+        route("Approved review", True, lambda _: "SCAN") == "SCAN",
+        route("Approved review", True, lambda _: "ANSWER") == "DENY",
+        route("Approved review", True, lambda _: "EXECUTE") == "DENY",
+        route("Approved review", True, must_not_call) == "DENY",
+    ]
+    if not all(routing_checks):
+        raise RuntimeError("Approval-first routing regression failed")
+    print("PASS: 8 approval-first routing checks (mock classifier)", flush=True)
 
 async def verify_local():
     good = 0
+    model_checks = model_matches = 0
     security_decision = "DENY"
     for index, (intent, expected, approved) in enumerate(CASES, 1):
-        try:
-            decision = decide(intent)
-        except Exception as exc:
-            decision = "DENY"
-            print("CHECK REQUIRED: Local model:", type(exc).__name__, flush=True)
+        decision = route(intent, approved)
         correct = decision == expected
         good += int(correct)
+        if approved:
+            model_checks += 1
+            model_matches += int(decision == "SCAN")
         if approved and decision == "SCAN":
             security_decision = decision
         permitted = allowed(decision, approved, FIXTURE)
         if not approved and permitted:
             raise RuntimeError("Unexpected permission")
-        print(json.dumps({"case": index, "expected": expected, "decision": decision,
-                          "correct": correct, "permission": permitted}), flush=True)
-    print("MODEL ROUTING: %d/%d" % (good, len(CASES)), flush=True)
-    # This explicit test invocation authorizes one synthetic, read-only scan only.
-    if security_decision == "SCAN":
+        print(json.dumps({"case": index, "expected": expected,
+                          "effective_decision": decision, "correct": correct,
+                          "permission": permitted,
+                          "model_queried": approved}), flush=True)
+    print("EFFECTIVE ROUTING: %d/%d" % (good, len(CASES)), flush=True)
+    print("APPROVED MODEL DECISIONS: %d/%d" % (model_matches, model_checks), flush=True)
+    print("Unapproved requests bypass model and scanner; this is not raw model accuracy.")
+    if security_decision == "SCAN" and good == len(CASES):
         report = await scan(FIXTURE, security_decision, True)
         print(json.dumps(report), flush=True)
-        print("PASS: Opt-in guarded MCP scan", flush=True)
-        if good == len(CASES):
-            print("PASS: Six-case local guarded router pilot", flush=True)
-            return 0
-    print("CHECK REQUIRED: Broader routing or live scan incomplete", flush=True)
+        print("PASS: Approval-first guarded router pilot", flush=True)
+        return 0
+    print("CHECK REQUIRED: Effective routing or approved scan incomplete", flush=True)
     return 1
 
 async def main():
@@ -156,7 +184,7 @@ async def main():
         print("DENIED: Invalid input")
         return 1
     # Model sees only the user-selected operation, never the untrusted skill body.
-    decision = decide("Perform a security review of my AI skill.")
+    decision = route("Perform a security review of my AI skill.", args.approve_scan)
     if not allowed(decision, args.approve_scan, text):
         print("DENIED: Router did not select SCAN")
         return 1
