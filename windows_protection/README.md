@@ -17,3 +17,17 @@ The local Batch 1 terminal output reported successful preflight, the existing ta
 ## Remaining validation
 
 Fresh restart/sign-in, observer STARTED event and fresh benign file analysis have been verified through the reported local terminal output. Broader detection performance and integration with the separate local LLM are not established by this test. Keep report-only mode for real Downloads; this is not a system-wide antivirus or execution-blocking product. Runtime logs, filenames, quarantine contents, personal paths, secrets and credentials are intentionally excluded from the repository.
+
+## 15 December 2026 — Advanced local protection closeout
+
+The following results are from user-reported Windows terminal output, not an independent audit.
+
+- Two dedicated skill/workspace folders produced fresh live scan events with verified SHA-256 and unchanged fixture bytes. Both the original Downloads monitor and the advanced background task were reported Running. Login startup was configured; a fresh restart of the new tasks remains unverified.
+- Controlled fixture quarantine and restore passed with exact SHA-256 verification. This does not authorize automatic quarantine of personal files.
+- The managed permission broker permitted a fixed approved tool and denied unapproved requests. An actual local Ollama tool call passed through that broker. This covers only managed calls, not arbitrary external processes.
+- An actual background scan triggered creation of a desktop notification window; the companion was reported running with login startup configured. Visual confirmation remains pending.
+- The existing local scanner returned an analysis through project-local MCP transport. Restricted tool-scope/protocol tests passed, and an isolated Claude Code project configuration was created. Live native host authentication, approval and end-to-end invocation remain unverified.
+- Read-only Windows task, Defender and application-control log queries passed. These queries do not establish that application-control enforcement is active or that AgentGuard provides OS-wide blocking. System-wide AgentGuard runtime enforcement is not implemented.
+- The reported batches did not modify the existing monitoring tasks, website, models or system security configuration, and did not call paid services. These are local pilot results, not release clearance or independent certification.
+
+This update records validation status only. Local scripts, personal paths, runtime logs, binaries and model weights are not uploaded by this documentation change. Public desktop release gates remain unchanged. No main-branch merge or production deployment was requested by this documentation update.
