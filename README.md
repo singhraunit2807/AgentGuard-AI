@@ -4,6 +4,14 @@ A Zero-Trust Framework for Securing Third-Party Skills in Agentic AI Ecosystems.
 
 B.Tech CSE seventh-semester research project. Development target: 5–16 December 2026, subject to guide approval.
 
+
+AgentGuard-AI (AgentGuard AI) is a cybersecurity research project for AI agent skill security.
+
+**Development team:** Arpit Raj Gupta (Leader), Raunit Singh (Co-Leader), Bittu Kumar and Deepak Noniya.
+
+[AgentGuard-AI Live Security Scanner](https://agentguard-ai-public-beta.vercel.app/) |
+[Raunit Singh - AgentGuard-AI Project Case Study](https://raunit-cybersecurity.vercel.app/#agentguard-ai)
+
 ## Architecture
 
 Skill ingestion → Static analysis → Offline NLP classifier → Policy decision → Explicit approval and signed permission lockfile → Verified restricted runtime → Audit and report.
