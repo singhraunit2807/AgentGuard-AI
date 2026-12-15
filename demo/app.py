@@ -107,6 +107,10 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
     def workspace_auth_client():
         return FileResponse(ROOT / "frontend" / "auth.workspace.bundle.js", media_type="application/javascript")
 
+    @app.get("/auth/landing.js", include_in_schema=False)
+    def account_landing():
+        return FileResponse(ROOT / "frontend" / "auth.landing.js", media_type="application/javascript")
+
     @app.get("/auth/config", include_in_schema=False)
     def auth_config():
         import os
