@@ -22,3 +22,12 @@
 - Passed local discovery, ML package analysis, integrity change detection and unchanged-file reuse, managed broker fixture test, real fixed managed study worker, packaged executable self-test and bundled model integrity.
 - Independently rebuilt ZIP SHA-256: `6f1b76884f8756845426d3039584cc66263bc11b118de4d74d9dd81ce3062cb5`. This is not the original local ZIP. No public binary uploaded, and the runner has a Python build environment; no clean-client without Python claim.
 - No further runner build required for this milestone. Live external AI host testing, arbitrary runtime monitoring, exact-ZIP clean-client testing and redistribution clearance remain open. Production unchanged.
+
+## 15 December 2026 — Consolidated closeout
+
+- User terminal evidence: original archive SHA-256 matched; 1,649 archive entries, 21 named license/notice files, and 39 installed-environment dependency records. A fresh extraction of the exact archive passed the packaged self-test (exit 0). The test machine's independence has not been confirmed.
+- Local Ollama 0.40.22 / Qwen2.5:0.5b generated the expected benign study_notes tool call. The pilot explicitly translated that result into a project-local adapter event; one analyzed event was observed. This is a direct local bridge pilot, not a native Claude Code hook test or continuous OS-wide monitoring. Native Claude Code invocation produced no analyzed events in the reported test.
+- Windows scheduled monitor was reported Running. The managed worker self-test passed. Neither result demonstrates arbitrary third-party process monitoring.
+- Production domain and existing Windows rebuild notice were verified with HTTP 200, health online, execution disabled, account status HTTP 401 and sitemap HTTP 200. No new production promotion is asserted.
+- Current MaliciousSkillBench dataset card lists CC BY 4.0; exact training revision remains unverified. The environment inventory is not a frozen-binary SBOM. Project/team permission, upstream rights and artifact-specific license notices remain open. Public distribution withheld.
+- Do not repeat completed package or runner tests. Remaining gates: independent clean-client test of the exact ZIP, artifact-specific licensing/provenance and team authorization, and any additional runtime coverage required by the intended release scope.
