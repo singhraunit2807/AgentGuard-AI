@@ -35,6 +35,13 @@ Skill ingestion → Static analysis → Offline NLP classifier → Policy decisi
 
 The deployed Public Beta is a research prototype, not a security guarantee. The separate custom LLM remains local. The release branch is synchronized with the hosted beta source; main remains subject to team review.
 
+## Phase 25 — Windows desktop pilot (15 December 2026 IST)
+
+- Independent Windows Server 2025 source rebuild and packaged self-test passed ([Actions run 49377537012](https://github.com/singhraunit2807/AgentGuard-AI/actions/runs/49377537012)). The original portable ZIP passed a fresh extraction and self-test on the user-reported system; clean-client independence remains unconfirmed.
+- Local Ollama/Qwen2.5:0.5b generated the expected benign tool call; a project-scoped bridge mapped it into one analyzed AgentGuard adapter event. Native Claude Code integration remains unverified. Managed worker runtime tests passed and the local report-only Windows monitor was reported running; arbitrary third-party runtime monitoring is not implemented.
+- Release preparation completed: 39 installed-environment dependency records, 21 exported bundled license notices, package inventory and consolidated status. These are evidence, not a complete binary SBOM or legal clearance.
+- Public desktop download remains withheld pending team authorization, model/training-source rights, artifact-specific license compliance and independent clean-client validation. No new weights, executable or private logs distributed. See [release readiness](windows_protection/desktop/RELEASE_READINESS.md).
+
 ## Phase 24 — Local LLM research (13 December 2026)
 
 Custom CPU LoRA fine-tuning of Qwen2.5-0.5B-Instruct, using 128 prompt-injection training examples. The model is fine-tuned, not trained from scratch.
