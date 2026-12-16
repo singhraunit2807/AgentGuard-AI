@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /auth/config
+Sitemap: https://agentguard-ai-public-beta.vercel.app/sitemap.xml
