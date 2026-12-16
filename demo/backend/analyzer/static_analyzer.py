@@ -42,7 +42,7 @@ def scan_skill(text, python_source=None):
 
 def scan_text(text, *, mode="auto"):
     """Analyze plain input without weakening strict skill-package parsing."""
-    if not isinstance(text, str) or not text.strip():
+    if not isinstance(text, str) or not text.lstrip("\ufeff").strip():
         raise ManifestError("Empty input")
     if len(text.encode("utf-8")) > 65536:
         raise ManifestError("Input exceeds size limit")
