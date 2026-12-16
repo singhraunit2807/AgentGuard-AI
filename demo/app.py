@@ -215,6 +215,8 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
             gate.release()
 
     install_account_security(app)
+    from backend.api.sandbox_receipts import install_sandbox_receipts
+    install_sandbox_receipts(app)
     return app
 
 
