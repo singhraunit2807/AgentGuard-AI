@@ -1,0 +1,25 @@
+name: AgentGuard Independent Windows Test
+on: push
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13.11'
+      - name: Build and verify desktop application
+        shell: pwsh
+        run: |
+          python -m pip install -r demo/requirements.txt "pyinstaller==6.22.3"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          New-Item -ItemType Directory -Force "$HOME/AgentGuard-AI-Production"
+          Copy-Item demo "$HOME/AgentGuard-AI-Production/demo" -Recurse
+          python windows_protection/desktop/AgentGuard_Desktop_Combined_Final.py --build
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Write-Host "PASS: Independent Windows runner build and packaged self-test"
