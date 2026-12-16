@@ -8,6 +8,7 @@ from datetime import timedelta
 security = types.ModuleType('backend.api.account_security')
 security.verify_user = Mock()
 security.require_admin = Mock()
+security.request = Mock(return_value=True)
 for name in ('backend', 'backend.api'):
     sys.modules[name] = types.ModuleType(name)
 sys.modules['backend.api.account_security'] = security
@@ -53,15 +54,31 @@ async def run():
     await denied(m.allocate_once('synthetic',operator_approved=True),PermissionError)
     assert calls==[]
     security.require_admin.return_value=True
+    assert not security.request.called
+    for invalid in (False, None, 1, 'true', {'allowed':True}):
+        m._used=False
+        security.request.return_value=invalid
+        await denied(m.allocate_once('synthetic',operator_approved=True),RuntimeError)
+        assert calls==[]
+    m._used=False
+    security.request.side_effect=OSError('quota service unavailable')
+    await denied(m.allocate_once('synthetic',operator_approved=True),OSError)
+    assert calls==[]
+    m._used=False
+    security.request.side_effect=None
+    security.request.return_value=True
+    security.request.reset_mock()
     response=await m.allocate_once('synthetic',operator_approved=True)
+    security.request.assert_called_once_with('/rest/v1/rpc/agentguard_reserve_fixture',method='POST',data={'p_user_id':A},privileged=True)
     assert response=={'operation':'FIXED_FIXTURE','result':'PASS','public_execution_enabled':False}
     assert calls==['create','fixture','cleanup']
     await denied(m.allocate_once('synthetic',operator_approved=True),RuntimeError)
     assert calls==['create','fixture','cleanup']
+    assert security.request.call_count==1
     m._used=False
     with patch.object(m,'_fixed_cloud_fixture',AsyncMock(side_effect=RuntimeError('cleanup failed'))) as failed:
         await denied(m.allocate_once('synthetic',operator_approved=True),RuntimeError)
         await denied(m.allocate_once('synthetic',operator_approved=True),RuntimeError)
         assert failed.await_count==1
-    print('PASS: approval, invalid identity, admin restriction, fixed resources/command, cleanup, replay, failure lockout (7 groups; mock SDK only)')
+    print('PASS: existing fixture checks plus quota grant, denial, malformed responses, service failure and no repeat reservation (mock services only)')
 asyncio.run(run())
