@@ -37,8 +37,24 @@ def get_verdict(score):
 
 
 def scan_skill(text, python_source=None):
-    manifest = parse_skill(text)
+    return _scan_content(text, parse_skill(text), python_source)
 
+
+def scan_text(text, *, mode="auto"):
+    """Analyze plain input without weakening strict skill-package parsing."""
+    if not isinstance(text, str) or not text.strip():
+        raise ManifestError("Empty input")
+    if len(text.encode("utf-8")) > 65536:
+        raise ManifestError("Input exceeds size limit")
+    if mode not in ("auto", "plain", "skill"):
+        raise ManifestError("Invalid input mode")
+    first_line = text.lstrip("\ufeff").splitlines()[0].strip()
+    if mode == "skill" or (mode == "auto" and first_line == "---"):
+        return scan_skill(text)
+    return _scan_content(text, {"name": "plain-text", "format": "plain_text"})
+
+
+def _scan_content(text, manifest, python_source=None):
     findings = []
     findings.extend(detect_commands(text))
     findings.extend(detect_file_access(text))

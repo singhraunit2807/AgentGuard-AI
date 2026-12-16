@@ -1,5 +1,7 @@
 """Isolated public beta scanner. Public scans are disabled by default."""
 import asyncio
+import logging
+from typing import Literal
 import os
 import tempfile
 from pathlib import Path
@@ -12,7 +14,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 from pydantic import BaseModel, Field
 
-from backend.analyzer.static_analyzer import scan_skill
+from backend.analyzer.static_analyzer import scan_text
 from backend.analyzer.package_analyzer import scan_package_snapshot
 from backend.analyzer.vulnerability_scanner import apply_vulnerability_report
 from backend.analyzer.package_snapshot import capture_package_snapshot
@@ -26,10 +28,12 @@ from backend.api.response_security import install_security
 from backend.api.account_integration import install_account_security
 
 ROOT = Path(__file__).resolve().parent
+logger = logging.getLogger(__name__)
 
 
 class ScanRequest(BaseModel):
     text: str = Field(min_length=1, max_length=65536)
+    mode: Literal['auto', 'plain', 'skill'] = 'auto'
 
 
 class GitHubScanRequest(BaseModel):
@@ -134,9 +138,10 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
         acquire()
         try:
             try:
-                static = scan_skill(request.text)
+                static = scan_text(request.text, mode=request.mode)
             except (ValueError, TypeError, RecursionError):
-                raise HTTPException(422, "Invalid skill") from None
+                logger.warning("SCAN_INPUT_INVALID stage=static mode=%s", request.mode)
+                raise HTTPException(422, "Invalid scanner input") from None
             try:
                 ai = classifier.classify(request.text)
             except Exception:

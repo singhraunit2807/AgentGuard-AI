@@ -1,5 +1,8 @@
 
+import logging
 from fastapi.exceptions import RequestValidationError
+
+logger = logging.getLogger(__name__)
 from starlette.datastructures import MutableHeaders
 from starlette.responses import JSONResponse
 
@@ -33,6 +36,8 @@ class SecurityHeaders:
 
 
 async def validation_error(request, exc):
+    if request.url.path == '/api/v1/scan':
+        logger.warning('SCAN_INPUT_INVALID stage=request_schema')
     return JSONResponse(
         {"detail": "Invalid request data"},
         status_code=422,
