@@ -45,6 +45,12 @@ async def allocate_once(authorization: str, *, operator_approved: bool = False):
         if _used:
             raise RuntimeError('One-shot pilot already consumed')
         _used = True
+    reserved = await asyncio.to_thread(
+        security.request, '/rest/v1/rpc/agentguard_reserve_fixture',
+        method='POST', data={'p_user_id': uid}, privileged=True,
+    )
+    if reserved is not True:
+        raise RuntimeError('Fixture quota unavailable or exhausted')
     if await _fixed_cloud_fixture() is not True:
         raise RuntimeError('Fixture not verified')
     return {'operation': 'FIXED_FIXTURE', 'result': 'PASS',
