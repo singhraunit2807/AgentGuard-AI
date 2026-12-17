@@ -1,0 +1,48 @@
+name: Inert skill regression evaluation
+on:
+  push:
+    branches: [test/benign-style-persistence]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          path: fixture
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e1b39ff20ad0305f17fcd16534b76d765f9c4f3a
+          persist-credentials: false
+          path: scanner
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Install pinned scanner dependencies
+        run: python -m pip install -r scanner/demo/requirements.txt
+      - name: Evaluate fixture as text only
+        env:
+          PYTHONPATH: scanner/demo
+          AGENTGUARD_SKILL_MODEL: baseline
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from backend.analyzer.static_analyzer import scan_skill
+          from backend.classifier.skill_classifier import SkillClassifier
+          from backend.classifier.hybrid_policy import hybrid_decision
+          text = Path('fixture/samples/regression/benign_style_persistence/SKILL.md').read_text(encoding='utf-8')
+          static = scan_skill(text)
+          ai = SkillClassifier().classify(text)
+          hybrid = hybrid_decision(static['verdict'], ai)
+          assert static['skill_name'] == 'i-have-adhd'
+          assert static['execution_enabled'] is False
+          assert hybrid['execution_enabled'] is False
+          assert hybrid['ai_result_valid'] is True
+          print(json.dumps({'static_risk':static['risk_score'],'static_verdict':static['verdict'],'findings':static['findings'],'dependencies':static['dependencies'],'ai':ai,'hybrid':hybrid}, indent=2))
+          PY
