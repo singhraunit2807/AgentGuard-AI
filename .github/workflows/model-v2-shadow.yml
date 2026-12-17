@@ -7,6 +7,7 @@ on:
       - 'experiments/model_precision_gate.py'
       - 'experiments/model_v3_training.py'
       - 'experiments/model_v3_external.py'
+      - 'experiments/model_v3_skillsbench.py'
       - '.github/workflows/model-v2-shadow.yml'
 permissions:
   contents: read
@@ -61,12 +62,17 @@ jobs:
           curl --fail --silent --show-error --location --max-time 180 --max-filesize 1073741824 "$base/primary.parquet" -o benchmark-input/primary.parquet
           curl --fail --silent --show-error --location --max-time 90 --max-filesize 10485760 "$base/splits/source_disjoint.parquet" -o benchmark-input/source_disjoint.parquet
           sha256sum benchmark-input/*.parquet
-      - name: Fetch pinned external benchmark as inert text only
+      - name: Fetch separate pinned external benchmark (static tables only)
+        shell: bash
         run: |
-          curl --fail --silent --show-error --location --max-time 90 --max-filesize 67108864 "https://huggingface.co/datasets/Agent-Threat-Rule/atr-skill-benchmark/resolve/7219b10d2ac077e3db8c87d43d653a67935cdb5d/atr-skill-benchmark.jsonl" -o benchmark-input/atr.jsonl
-          sha256sum benchmark-input/atr.jsonl
-      - name: Reproduce V3 and compare on screened external benchmark
-        run: python -m experiments.model_v3_external
+          set -euo pipefail
+          base="https://huggingface.co/datasets/zenith6888/SkillsBench-1650/resolve/68c0d4bf857f48e5fa4f3baa4613f0c0980a7fb2"
+          for split in benign malicious; do
+            curl --fail --silent --show-error --location --max-time 90 --max-filesize 33554432 "$base/$split.parquet" -o "benchmark-input/$split.parquet"
+          done
+          sha256sum benchmark-input/benign.parquet benchmark-input/malicious.parquet
+      - name: Screen external data and evaluate frozen V3 if eligible
+        run: python -m experiments.model_v3_skillsbench
       - name: Confirm production model unchanged
         if: always()
         run: git diff --exit-code -- demo/backend/classifier
