@@ -39,7 +39,7 @@ async function showAccount() {
  if(g!==generation || recovery)return;
  if(!status.authenticated)throw Error('Session verification failed.');
  $('identity').textContent=session.user.email||'Signed-in account';
- $('profileinfo').textContent='Verified account';
+ $('profileinfo').textContent=status.administrator===true?'Verified account · ADMINISTRATOR':status.administrator===false?'Verified account · USER':'Verified account · Role verification unavailable';
  $('accountlimit').textContent='Daily account limit: '+status.daily_limit+' scans (UTC). Shared global limits also apply.';
  screen('account');note('Signed in.');
  if(status.history_unavailable){$('historylist').replaceChildren();$('historynotice').textContent='History unavailable. Use Refresh scan history to retry.';}else{renderHistory(status.history);}

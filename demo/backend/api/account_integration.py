@@ -110,7 +110,15 @@ def install_account_security(app):
     @app.get("/api/v1/account/status")
     def account_status(authorization: str = Header(default=""), include_history: bool = False):
         uid = security.verify_user(authorization)
-        payload = {"authenticated": True, "daily_limit": 10}
+        payload = {"authenticated": True, "daily_limit": 10, "administrator": None}
+        # Informational role display only; privileged endpoints still check independently.
+        try:
+            payload["administrator"] = security.require_admin(uid) is True
+        except HTTPException as exc:
+            if exc.status_code == 403:
+                payload["administrator"] = False
+            elif exc.status_code != 503:
+                raise
         if include_history:
             try:
                 rows = read_history(uid, authorization)

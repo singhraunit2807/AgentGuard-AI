@@ -96,7 +96,7 @@ async function verifyWorkspaceAccount(){
   const current=await accountToken();
   if(generation!==accountEpoch)return;
   if(current!==token||status.authenticated!==true){showAccountState(false,'Session could not be verified. Sign in again.');return;}
-  showAccountState(true,'Verified account · signed in');
+  showAccountState(true,status.administrator===true?'Verified account · ADMINISTRATOR':status.administrator===false?'Verified account · USER':'Verified account · Role verification unavailable');
   put('workspaceQuota','Daily account limit: '+String(status.daily_limit)+' scans (UTC). Shared global limits also apply.');
   message('historyStatus','Refresh to view your private scan metadata.');
  }catch(err){if(generation===accountEpoch)showAccountState(false,'Account verification unavailable. Open the account page to sign in or retry.');}
