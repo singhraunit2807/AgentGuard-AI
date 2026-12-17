@@ -1,5 +1,4 @@
 """Local signed approval evidence. Verification never authorizes execution."""
-import hashlib
 import json
 import re
 from datetime import datetime, timezone, timedelta
@@ -10,7 +9,7 @@ from backend.lockfile.file_integrity import hash_snapshot
 MAX_LOCK_BYTES = 65536
 MAX_FILES = 256
 MAX_LIFETIME = timedelta(hours=24)
-PERMISSIONS = {"network": False, "host_write": False, "shell": False}
+PERMISSIONS = {"network": False, "host_read": False, "host_write": False, "shell": False}
 DOMAIN = b"AgentGuard-AI/local-approval/v1\x00"
 
 def canonical(value):
@@ -100,3 +99,11 @@ def verify_lock(raw, snapshot, public_key, scope, *, now=None):
         return {"lock_verified":True,"status":"VERIFIED","execution_enabled":False}
     except (ValueError, TypeError, KeyError, AttributeError, OverflowError, RecursionError, InvalidSignature):
         return {"lock_verified":False,"status":"DENIED","execution_enabled":False}
+
+def review_snapshot(snapshot, classifier):
+    """Produce local approval evidence from the existing scanner, not a submitted report."""
+    from backend.analyzer.package_analyzer import scan_package_snapshot
+    if classifier is None:
+        raise ValueError("Trusted local classifier required")
+    report = scan_package_snapshot(snapshot, "local-review", classifier=classifier)
+    return {**report, "file_hashes": hash_snapshot(snapshot)}
