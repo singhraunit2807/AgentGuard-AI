@@ -46,13 +46,25 @@ def external_rows(path, old_text):
         for row,similarity in zip(batch,sims):
             if similarity>=.85: excluded["approximate_prior_overlap"]+=1
             else: kept.append(row)
-    if len({y for _,y in kept})!=2: raise ValueError("External split lacks both labels after overlap screening")
     return kept,dict(excluded)
 
 def run():
     for name,expected in {"primary.parquet":"1d6382017f259bde0b699d402318f3c03f16b2e8ed2363a346b77a5465f06a06","source_disjoint.parquet":"9fae37c53b6ad47070d118e9bc4cdafd82c416a68b7e74847b4e0dd9d66bd276","atr.jsonl":"599bfe4d520ff8d2c4d1ae8cecae6fb0da7a8bb374e3dc3e9f8ff30290f32e82"}.items():
         digest=hashlib.sha256((Path("benchmark-input")/name).read_bytes()).hexdigest()
         if digest!=expected: raise ValueError("Pinned dataset hash mismatch: "+name)
+    # Audit provenance and class eligibility before expensive training.
+    # ATR is an upstream constituent (SRC011) of MaliciousSkillBench.
+    primary=pq.read_table("benchmark-input/primary.parquet",columns=["skill_text","source_ids"])
+    old_text=[t for t in primary.column("skill_text").to_pylist() if isinstance(t,str) and t.strip()]
+    source_ids=primary.column("source_ids").to_pylist()
+    prior_atr=sum("SRC011" in (ids or []) for ids in source_ids)
+    path=Path("benchmark-input/atr.jsonl")
+    rows,excluded=external_rows(path,old_text)
+    counts={"benign":sum(y==0 for _,y in rows),"malicious":sum(y==1 for _,y in rows)}
+    # Known source overlap is disqualifying regardless of text-filter counts.
+    if prior_atr or min(counts.values())==0:
+        print(json.dumps({"experiment":"V3_EXTERNAL_ATR","status":"BLOCKED_DATASET_NOT_INDEPENDENT" if prior_atr else "BLOCKED_MISSING_CLASS","prior_atr_source_rows":prior_atr,"eligible_external_counts":counts,"excluded_external":excluded,"external_scored":False,"candidate_external":None,"production_changed":False,"release_authorized":False,"diagnostic_only":True},sort_keys=True))
+        return
     data,_=load_data()
     xtr,ytr=arrays(data["train"]); xv,yv=arrays(data["validation"])
     assert len(xtr)==7503 and len(xv)==831
@@ -79,10 +91,6 @@ def run():
     root=Path("demo/backend/classifier/model")
     meta=json.loads((root/"skill_metrics.json").read_text())
     baseline=joblib.load(root/"skill_baseline.joblib")
-    prior=pq.read_table("benchmark-input/primary.parquet",columns=["skill_text"]).column("skill_text").to_pylist()
-    old_text=[t for t in prior if isinstance(t,str) and t.strip()]
-    path=Path("benchmark-input/atr.jsonl")
-    rows,excluded=external_rows(path,old_text)
     xt,yt=arrays(rows)
     b=metrics(yt,score(baseline,xt),meta["threshold"])
     c=metrics(yt,score(model,xt),threshold)
