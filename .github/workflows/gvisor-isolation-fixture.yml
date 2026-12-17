@@ -19,7 +19,7 @@ jobs:
           curl -fsSL https://gvisor.dev/archive.key | sudo gpg --dearmor -o /usr/share/keyrings/gvisor-archive-keyring.gpg
           echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" | sudo tee /etc/apt/sources.list.d/gvisor.list >/dev/null
           sudo apt-get update
-          sudo apt-get install -y runsc
+          sudo apt-get install -y runsc=20261214.0
           sudo runsc install
           sudo systemctl restart docker
           runsc --version
@@ -43,8 +43,16 @@ jobs:
               require(os.Getuid()==65534 && os.Geteuid()==65534,"non-root identity")
               _, err := os.Stat(os.Args[1])
               require(errors.Is(err,os.ErrNotExist),"synthetic host-only marker absent")
-              err = os.WriteFile("/fixture-write-test", []byte("benign fixture"), 0600)
-              require(errors.Is(err,syscall.EROFS),"root filesystem is read-only")
+              original, err := os.ReadFile("/fixture-write-test")
+              require(err==nil && string(original)=="fixture original","read baseline fixture")
+              var fs syscall.Statfs_t
+              err = syscall.Statfs("/", &fs)
+              require(err==nil && fs.Flags & 1 != 0,"root filesystem read-only flag")
+              err = os.WriteFile("/fixture-write-test", []byte("benign fixture"), 0666)
+              fmt.Println("Fixture write result:",err)
+              require(errors.Is(err,syscall.EROFS) || errors.Is(err,syscall.EACCES) || errors.Is(err,syscall.EPERM),"write denied on read-only filesystem")
+              current, err := os.ReadFile("/fixture-write-test")
+              require(err==nil && string(current)==string(original),"fixture bytes unchanged")
               interfaces,err := net.Interfaces()
               require(err==nil,"network interfaces inspected")
               for _,i := range interfaces {
@@ -56,7 +64,9 @@ jobs:
           GO
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOPROXY=off GOSUMDB=off go build -trimpath -o "$work/root/probe" "$work/probe.go"
           chmod 755 "$work/root/probe"
-          chmod 777 "$work/root"
+          printf %s "fixture original" > "$work/root/fixture-write-test"
+          chmod 666 "$work/root/fixture-write-test"
+          chmod 755 "$work/root"
           tar -C "$work/root" -cf "$work/root.tar" .
           docker import "$work/root.tar" agentguard-isolation-fixture:local
           printf 'synthetic marker only\n' > "$work/host-only-marker"
