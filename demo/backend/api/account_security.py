@@ -124,3 +124,19 @@ def require_admin(user_id):
         raise HTTPException(403, "Administrator access required")
 
     return True
+
+def read_account_policy(user_id):
+    """Server-only policy lookup for an already verified account UUID."""
+    user_id = str(UUID(user_id))
+    policy = request(
+        "/rest/v1/rpc/agentguard_account_policy",
+        method="POST", data={"p_user_id": user_id}, privileged=True
+    )
+    limits = {"administrator":100, "leader":100, "member":50, "public":10, "user":10}
+    if (type(policy) is not dict or type(policy.get("role")) is not str
+            or policy["role"] not in limits
+            or type(policy.get("daily_limit")) is not int
+            or policy["daily_limit"] != limits[policy["role"]]
+            or policy.get("timezone") != "Asia/Kolkata"):
+        raise HTTPException(503, "Account policy unavailable")
+    return {"role":policy["role"], "daily_limit":policy["daily_limit"], "timezone":policy["timezone"]}
