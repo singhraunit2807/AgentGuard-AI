@@ -110,7 +110,7 @@ def install_account_security(app):
     @app.get("/api/v1/account/status")
     def account_status(authorization: str = Header(default=""), include_history: bool = False):
         uid = security.verify_user(authorization)
-        payload = {"authenticated": True, "daily_limit": 10}
+        payload = {"authenticated": True, **security.read_account_policy(uid)}
         if include_history:
             try:
                 rows = read_history(uid, authorization)

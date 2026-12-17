@@ -28,7 +28,7 @@ function renderHistory(history) {
  $('historylist').replaceChildren();
  const rows=Array.isArray(history)?history:[];
  $('historynotice').textContent=rows.length?'Latest '+rows.length+' records.':'No saved scans yet.';
- for(const item of rows){const li=document.createElement('li');li.textContent=[item.scan_type,item.verdict,item.risk_score==null?'No score':String(item.risk_score),new Date(item.created_at).toLocaleString()].join(' | ');$('historylist').append(li);}
+ for(const item of rows){const li=document.createElement('li');li.textContent=[item.scan_type,item.verdict,item.risk_score==null?'No score':String(item.risk_score),new Date(item.created_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})].join(' | ');$('historylist').append(li);}
 }
 async function showAccount() {
  if(recovery)return;
@@ -39,8 +39,11 @@ async function showAccount() {
  if(g!==generation || recovery)return;
  if(!status.authenticated)throw Error('Session verification failed.');
  $('identity').textContent=session.user.email||'Signed-in account';
- $('profileinfo').textContent='Verified account';
- $('accountlimit').textContent='Daily account limit: '+status.daily_limit+' scans (UTC). Shared global limits also apply.';
+ const roles={administrator:'Administrator',leader:'Leader',member:'Member',user:'User',public:'User'};
+ const limits={administrator:100,leader:100,member:50,user:10,public:10};
+ if(!Object.hasOwn(roles,status.role)||status.daily_limit!==limits[status.role]||status.timezone!=='Asia/Kolkata')throw Error('Account policy unavailable.');
+ $('profileinfo').textContent='Verified account · '+roles[status.role];
+ $('accountlimit').textContent='Daily account limit: '+status.daily_limit+' scans. Resets at midnight IST. Shared global limits also apply.';
  screen('account');note('Signed in.');
  if(status.history_unavailable){$('historylist').replaceChildren();$('historynotice').textContent='History unavailable. Use Refresh scan history to retry.';}else{renderHistory(status.history);}
 }
