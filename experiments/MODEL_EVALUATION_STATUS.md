@@ -17,3 +17,12 @@ Do not deploy candidate weights or change scanner decisions until fresh source-d
 ## V2.1 result — CI 50106281765 (success)
 Paired diagnostic test (1,384 previously evaluated rows): accuracy 74.13%, precision 75.13%, recall 85.70%, F1 80.07%, false-positive rate 43.67%. Validation: accuracy 90.13%, precision 98.66%, recall 88.82%, F1 93.48%, false-positive rate 4.73%. The selected ensemble used a 50% baseline probability contribution. None of the five diagnostic test targets were met. V2.1 is not approved for deployment: despite improvements in accuracy and precision compared with V2 and reduced false positives, its false-positive rate and precision remain worse than the baseline. Reused test data and historical split-count discrepancies require a fresh independent evaluation; do not tune to these diagnostic rows.
 The website received a status-only section, verified production deployment dpl_CePzBERUL5EJepR8QQETxbxLtcyw. Only homepage source changed (66 other source files preserved); public health and authentication route checks passed. No production model replacement.
+
+## V3 — user-approved simultaneous minimum improvement gate
+| Metric | Original recorded baseline | Minimum target |
+|---|---:|---:|
+| Accuracy | 69.13% | 79.13% |
+| Precision | 79.46% | 89.46% |
+| Recall | 66.39% | 76.39% |
+| F1 | 72.34% | 82.34% |
+All four absolute targets must hold for the same candidate on the same fresh independent test. They are minimum targets, not reported measurements. On that fresh test, also compare the retained baseline and candidate on identical rows, require at least 10 percentage-point improvement for each metric, and reject increased false-positive rate. Use unrounded metric values for decisions. V3 training uses out-of-fold benign-example reweighting and validation-only selection; the previously inspected diagnostic test is not scored. Training CI 50113472604 does not establish independent test performance. A new labeled and source-disjoint evaluation set with documented provenance and rights is still required. Keep the existing production classifier, scanner policies and execution-disabled behavior unchanged unless the independent evaluation, regressions and release gates all pass.
