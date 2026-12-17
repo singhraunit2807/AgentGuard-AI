@@ -82,3 +82,50 @@ jobs:
           test "$(cat "$PROBE_DIR/host-only-marker")" = "synthetic marker only"
           echo 'PASS: runsc fixture exited successfully; host marker unchanged'
           echo 'Scope: only this fixed benign fixture; no skill execution, no active seccomp syscall test, no production authorization.'
+      - name: Verify OCI seccomp with a harmless identity syscall fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          mkdir "$work/root"
+          cat > "$work/probe.S" <<'ASM'
+          .global _start
+          .text
+          _start:
+              mov $39, %rax
+              syscall
+              test %rax, %rax
+              jle fail
+              mov $110, %rax
+              syscall
+              cmp $-77, %rax
+              jne fail
+              mov $1, %rax
+              mov $1, %rdi
+              lea message(%rip), %rsi
+              mov $message_len, %rdx
+              syscall
+              xor %rdi, %rdi
+              jmp finish
+          fail:
+              mov $1, %rdi
+          finish:
+              mov $60, %rax
+              syscall
+          .section .rodata
+          message: .ascii "PASS: allowed identity syscall and distinct seccomp denial of harmless identity syscall\n"
+          .set message_len, .-message
+          ASM
+          gcc -nostdlib -static -Wl,--build-id=none -o "$work/root/probe" "$work/probe.S"
+          chmod 755 "$work/root/probe"
+          tar -C "$work/root" -cf "$work/root.tar" .
+          docker import "$work/root.tar" agentguard-seccomp-fixture:local
+          cat > "$work/seccomp.json" <<'JSON'
+          {"defaultAction":"SCMP_ACT_ERRNO","defaultErrnoRet":1,"architectures":["SCMP_ARCH_X86_64"],"syscalls":[{"names":["execve","write","exit","exit_group","getpid"],"action":"SCMP_ACT_ALLOW"},{"names":["getppid"],"action":"SCMP_ACT_ERRNO","errnoRet":77}]}
+          JSON
+          cid="$(docker create --runtime=runsc --network=none --read-only --user=65534:65534 --cap-drop=ALL --security-opt=no-new-privileges=true --security-opt=seccomp="$work/seccomp.json" --memory=128m --cpus=0.5 --pids-limit=64 --ipc=private agentguard-seccomp-fixture:local /probe)"
+          trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
+          timeout 60s docker start -a "$cid" | tee "$work/output"
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$cid")" = 0
+          grep -Fx 'PASS: allowed identity syscall and distinct seccomp denial of harmless identity syscall' "$work/output"
+          echo 'PASS: live OCI seccomp fixture; test-only minimal profile, not a general skill execution profile'
