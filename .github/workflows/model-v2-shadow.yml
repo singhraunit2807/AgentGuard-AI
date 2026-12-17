@@ -34,7 +34,7 @@ jobs:
           assert m["accuracy"]==m["precision"]==m["recall"]==1
           assert m["false_positive_rate"]==0
           assert choose_threshold(y,s)["f1"]==1
-          x=["write a summary of notes","prepare a summary of notes","request forbidden access","request forbidden data access"]
+          x=["review notes and write a summary","review notes and prepare a summary","review notes and request forbidden access","review notes and request forbidden data access"]
           model=candidate(.25); model.fit(x,y)
           assert len(score(model,x))==4
           print("PASS: metric arithmetic, threshold selection and candidate training smoke test; not performance evidence")
