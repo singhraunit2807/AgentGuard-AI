@@ -4,6 +4,7 @@ on:
     branches: [feature/model-v2-shadow-evaluation]
     paths:
       - 'experiments/model_v2/**'
+      - 'experiments/model_precision_gate.py'
       - '.github/workflows/model-v2-shadow.yml'
 permissions:
   contents: read
@@ -30,12 +31,16 @@ jobs:
           python - <<'PY'
           from experiments.model_v2.evaluate import metrics,choose_threshold,candidate,score
           from experiments.model_v2.precision_eval import choose_operating_point
+          from experiments.model_precision_gate import select, improves
           y=[0,0,1,1]; s=[.1,.2,.8,.9]
           m=metrics(y,s,.5)
           assert m["accuracy"]==m["precision"]==m["recall"]==1
           assert m["false_positive_rate"]==0
           assert choose_threshold(y,s)["f1"]==1
           assert choose_operating_point(y,s)["f1"]==1
+          b,v=select([0,0,1,1],[.1,.65,.8,.9],.64)
+          assert v is not None and improves(v,b)
+          assert select(y,s,.5)[1] is None
           x=["review notes and write a summary","review notes and prepare a summary","review notes and request forbidden access","review notes and request forbidden data access"]
           model=candidate(.25); model.fit(x,y)
           assert len(score(model,x))==4
@@ -51,8 +56,8 @@ jobs:
           curl --fail --silent --show-error --location --max-time 180 --max-filesize 1073741824 "$base/primary.parquet" -o benchmark-input/primary.parquet
           curl --fail --silent --show-error --location --max-time 90 --max-filesize 10485760 "$base/splits/source_disjoint.parquet" -o benchmark-input/source_disjoint.parquet
           sha256sum benchmark-input/*.parquet
-      - name: Train precision-first candidate and evaluate on reused diagnostic split
-        run: python -m experiments.model_v2.precision_eval
+      - name: Evaluate baseline precision calibration on reused diagnostic split
+        run: python -m experiments.model_precision_gate
       - name: Confirm production model unchanged
         if: always()
         run: git diff --exit-code -- demo/backend/classifier
