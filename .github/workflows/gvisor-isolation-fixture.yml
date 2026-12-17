@@ -1,0 +1,144 @@
+name: Real gVisor isolation fixture
+on:
+  push:
+    branches: [feature/signed-lock-runtime-gates]
+    paths:
+      - '.github/workflows/gvisor-isolation-fixture.yml'
+      - 'demo/backend/lockfile/key_container.py'
+      - 'demo/test_combined_review.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Scanner, signed approval and encrypted test key regression gate
+        run: |
+          python -m pip install -r demo/requirements.txt "cryptography==51.0.1"
+          cd demo
+          python -m unittest -v test_signed_approval test_combined_review
+      - name: Install official signed runtime on disposable runner only
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://gvisor.dev/archive.key | sudo gpg --dearmor -o /usr/share/keyrings/gvisor-archive-keyring.gpg
+          echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" | sudo tee /etc/apt/sources.list.d/gvisor.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y runsc=20261214.0
+          sudo runsc install
+          sudo systemctl restart docker
+          runsc --version
+          dpkg-query -W runsc
+          docker info --format '{{json .Runtimes}}' | python3 -c 'import json,sys; assert "runsc" in json.load(sys.stdin)'
+      - name: Compile harmless self-contained fixture without dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          echo "PROBE_DIR=$work" >> "$GITHUB_ENV"
+          mkdir "$work/root"
+          cat > "$work/probe.go" <<'GO'
+          package main
+          import ("fmt"; "os"; "net"; "errors"; "syscall")
+          func require(ok bool, name string) {
+              if !ok { fmt.Println("FAIL:",name); os.Exit(1) }
+              fmt.Println("PASS:",name)
+          }
+          func main() {
+              require(os.Getuid()==65534 && os.Geteuid()==65534,"non-root identity")
+              _, err := os.Stat(os.Args[1])
+              require(errors.Is(err,os.ErrNotExist),"synthetic host-only marker absent")
+              original, err := os.ReadFile("/fixture-write-test")
+              require(err==nil && string(original)=="fixture original","read baseline fixture")
+              var fs syscall.Statfs_t
+              err = syscall.Statfs("/", &fs)
+              require(err==nil && fs.Flags & 1 != 0,"root filesystem read-only flag")
+              err = os.WriteFile("/fixture-write-test", []byte("benign fixture"), 0666)
+              fmt.Println("Fixture write result:",err)
+              require(errors.Is(err,syscall.EROFS) || errors.Is(err,syscall.EACCES) || errors.Is(err,syscall.EPERM),"write denied on read-only filesystem")
+              current, err := os.ReadFile("/fixture-write-test")
+              require(err==nil && string(current)==string(original),"fixture bytes unchanged")
+              interfaces,err := net.Interfaces()
+              require(err==nil,"network interfaces inspected")
+              for _,i := range interfaces {
+                  require(i.Flags & net.FlagLoopback != 0,"loopback-only network interface")
+              }
+              require(len(interfaces)>0,"network namespace has loopback")
+              fmt.Println("PASS: benign isolation fixture completed")
+          }
+          GO
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOPROXY=off GOSUMDB=off go build -trimpath -o "$work/root/probe" "$work/probe.go"
+          chmod 755 "$work/root/probe"
+          printf %s "fixture original" > "$work/root/fixture-write-test"
+          chmod 666 "$work/root/fixture-write-test"
+          chmod 755 "$work/root"
+          tar -C "$work/root" -cf "$work/root.tar" .
+          docker import "$work/root.tar" agentguard-isolation-fixture:local
+          printf 'synthetic marker only\n' > "$work/host-only-marker"
+      - name: Verify actual runsc execution and restrictive configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          cid="$(docker create --runtime=runsc --network=none --read-only --user=65534:65534 --cap-drop=ALL --security-opt=no-new-privileges=true --memory=128m --cpus=0.5 --pids-limit=64 --ipc=private agentguard-isolation-fixture:local /probe "$PROBE_DIR/host-only-marker")"
+          trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
+          docker inspect "$cid" | python3 -c 'import json,sys; d=json.load(sys.stdin)[0]; h=d["HostConfig"]; assert h["Runtime"]=="runsc" and h["NetworkMode"]=="none" and h["ReadonlyRootfs"] and not h["Privileged"] and "ALL" in h["CapDrop"] and not h.get("Binds") and not d["Mounts"] and h["Memory"]==134217728 and h["PidsLimit"]==64 and h["NanoCpus"]==500000000 and h["PidMode"]!="host" and h["IpcMode"]=="private" and d["Config"]["User"]=="65534:65534"; opts=h.get("SecurityOpt") or []; assert any(x.startswith("no-new-privileges") for x in opts) and not any("unconfined" in x for x in opts); print("PASS: restrictive container settings inspected; seccomp not explicitly disabled")'
+          timeout 60s docker start -a "$cid"
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$cid")" = 0
+          test "$(cat "$PROBE_DIR/host-only-marker")" = "synthetic marker only"
+          echo 'PASS: runsc fixture exited successfully; host marker unchanged'
+          echo 'Scope: only this fixed benign fixture; no skill execution, no active seccomp syscall test, no production authorization.'
+      - name: Verify OCI seccomp with a harmless identity syscall fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          mkdir "$work/root"
+          cat > "$work/probe.S" <<'ASM'
+          .global _start
+          .text
+          _start:
+              mov $39, %rax
+              syscall
+              test %rax, %rax
+              jle fail
+              mov $110, %rax
+              syscall
+              cmp $-77, %rax
+              jne fail
+              mov $1, %rax
+              mov $1, %rdi
+              lea message(%rip), %rsi
+              mov $message_len, %rdx
+              syscall
+              xor %rdi, %rdi
+              jmp finish
+          fail:
+              mov $1, %rdi
+          finish:
+              mov $60, %rax
+              syscall
+          .section .rodata
+          message: .ascii "PASS: allowed identity syscall and distinct seccomp denial of harmless identity syscall\n"
+          .set message_len, .-message
+          ASM
+          gcc -nostdlib -static -Wl,--build-id=none -o "$work/root/probe" "$work/probe.S"
+          chmod 755 "$work/root/probe"
+          tar -C "$work/root" -cf "$work/root.tar" .
+          docker import "$work/root.tar" agentguard-seccomp-fixture:local
+          cat > "$work/seccomp.json" <<'JSON'
+          {"defaultAction":"SCMP_ACT_ERRNO","defaultErrnoRet":1,"architectures":["SCMP_ARCH_X86_64"],"syscalls":[{"names":["execve","write","exit","exit_group","getpid"],"action":"SCMP_ACT_ALLOW"},{"names":["getppid"],"action":"SCMP_ACT_ERRNO","errnoRet":77}]}
+          JSON
+          cid="$(docker create --runtime=runsc --network=none --read-only --user=65534:65534 --cap-drop=ALL --security-opt=no-new-privileges=true --security-opt=seccomp="$work/seccomp.json" --memory=128m --cpus=0.5 --pids-limit=64 --ipc=private agentguard-seccomp-fixture:local /probe)"
+          trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
+          timeout 60s docker start -a "$cid" | tee "$work/output"
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$cid")" = 0
+          grep -Fx 'PASS: allowed identity syscall and distinct seccomp denial of harmless identity syscall' "$work/output"
+          echo 'PASS: live OCI seccomp fixture; test-only minimal profile, not a general skill execution profile'
