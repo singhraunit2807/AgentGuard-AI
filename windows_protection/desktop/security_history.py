@@ -66,3 +66,46 @@ class SecurityHistory:
             raise ValueError("Invalid history size")
         validated = [validate_record(r) for r in records]
         self.records = deque(validated, maxlen=MAX_RECORDS)
+
+def summarize_monitor_log(filename):
+    """Read a bounded recent window from an explicitly selected report-only log."""
+    import stat
+    path = Path(filename)
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or path.is_symlink() or getattr(info, "st_file_attributes", 0) & 1024:
+        raise ValueError("Expected a regular local report file")
+    with path.open("rb") as src:
+        src.seek(0, 2)
+        size = src.tell()
+        start = max(0, size - MAX_BYTES)
+        src.seek(start)
+        data = src.read(MAX_BYTES)
+    if start:
+        data = data.partition(b"\n")[2]
+    # Ignore an incomplete line at the end of an active log.
+    lines = data.split(b"\n")[:-1]
+    result = {"recent_window_only": True, "truncated": bool(start), "scan_reports": 0,
+              "review": 0, "reject": 0, "incomplete": 0, "unrecognized": 0,
+              "monitor_status": "UNKNOWN", "execution_authorized": False}
+    for line in lines:
+        if not line.strip():
+            continue
+        try: row = json.loads(line)
+        except (ValueError, RecursionError):
+            result["unrecognized"] += 1
+            continue
+        if type(row) is not dict:
+            result["unrecognized"] += 1
+            continue
+        event = row.get("event")
+        if event in ("STARTED", "STOPPED", "MONITOR_INCOMPLETE"):
+            result["monitor_status"] = event
+        elif event == "SCAN" and row.get("action") == "REPORT_ONLY" and row.get("execution_enabled") is False:
+            result["scan_reports"] += 1
+            if row.get("verdict") in ("REVIEW", "REJECT"):
+                result[row["verdict"].lower()] += 1
+            if row.get("status") != "ANALYZED" or row.get("error"):
+                result["incomplete"] += 1
+        else:
+            result["unrecognized"] += 1
+    return result
