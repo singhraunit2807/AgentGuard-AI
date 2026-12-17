@@ -1,4 +1,5 @@
 from .command_detector import detect_commands
+from .context_evidence import annotate_findings
 from .dependency_analyzer import analyze_dependencies, extract_install_references
 from .file_access_detector import detect_file_access
 from .manifest_parser import ManifestError, parse_skill
@@ -44,6 +45,7 @@ def scan_skill(text, python_source=None):
     findings.extend(detect_file_access(text))
     findings.extend(detect_network(text))
 
+    findings = annotate_findings(findings, text, 'documentation')
     dependencies = extract_install_references(text)
     domains = set(extract_domains(text))
 
@@ -60,10 +62,7 @@ def scan_skill(text, python_source=None):
             })
 
         dependencies.extend(result["dependencies"])
-        findings.extend(result["findings"])
-        findings.extend(detect_commands(python_source))
-        findings.extend(detect_file_access(python_source))
-        findings.extend(detect_network(python_source))
+        findings.extend(annotate_findings(result['findings'] + detect_commands(python_source) + detect_file_access(python_source) + detect_network(python_source), python_source, 'configuration_or_code'))
         domains.update(extract_domains(python_source))
 
     score = calculate_risk(findings)
