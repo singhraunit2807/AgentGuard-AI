@@ -2,7 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from security_history import SecurityHistory, summarize, MAX_RECORDS
+from security_history import SecurityHistory, summarize, MAX_RECORDS, summarize_monitor_log
 
 class HistoryTests(unittest.TestCase):
     def test_summary_does_not_store_sensitive_fields(self):
@@ -40,5 +40,16 @@ class HistoryTests(unittest.TestCase):
             path=Path(temp)/"history.json"; row=summarize([],[]); row["new"]=True
             path.write_text(json.dumps({"version":1,"records":[row]}))
             with self.assertRaises(ValueError): SecurityHistory().load(path)
+
+    def test_background_summary_redacts_and_handles_partial_line(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)/"events.jsonl"
+            rows=[{"event":"STARTED","folder":"PRIVATE_FOLDER"},{"event":"SCAN","action":"REPORT_ONLY","execution_enabled":False,"status":"ANALYZED","verdict":"REVIEW","filename":"PRIVATE_FILE"},{"event":"SCAN","action":"REPORT_ONLY","execution_enabled":False,"status":"SCAN_INCOMPLETE","verdict":"REVIEW","error":"PRIVATE_ERROR"},{"event":"SCAN","execution_enabled":True}]
+            path.write_text("\n".join(json.dumps(row) for row in rows)+"\n"+'{"event":"STOPPED"')
+            result=summarize_monitor_log(path)
+            self.assertEqual((result["scan_reports"],result["review"],result["incomplete"],result["unrecognized"]),(2,2,1,1))
+            self.assertEqual(result["monitor_status"],"STARTED")
+            self.assertNotIn("PRIVATE",json.dumps(result))
+            self.assertFalse(result["execution_authorized"])
 
 if __name__ == "__main__": unittest.main()
