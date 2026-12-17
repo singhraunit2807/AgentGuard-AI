@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 import threading
 from pathlib import Path
 from queue import Queue, Empty
-from security_history import SecurityHistory
+from security_history import SecurityHistory, summarize_monitor_log
 
 DEMO = (Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else
         Path.home() / 'AgentGuard-AI-Production' / 'demo')
@@ -366,6 +366,18 @@ def gui(engine):
     ttk.Button(history_controls, text='History', command=show_history).pack(side='left', padx=4)
     ttk.Button(history_controls, text='Save history', command=save_history).pack(side='left', padx=4)
     ttk.Button(history_controls, text='Load history', command=load_history).pack(side='left', padx=4)
+    def show_background_reports():
+        filename = filedialog.askopenfilename(title='Select existing local AgentGuard report-only JSONL log', filetypes=[('JSONL report', '*.jsonl')])
+        if not filename: return
+        try:
+            safe_directory(Path(filename).parent)
+            summary = summarize_monitor_log(filename)
+            window = tk.Toplevel(app); window.title('Background report summary (not live task verification)'); window.geometry('720x400')
+            ttk.Label(window, text='Recent selected log only. Status is reported by the log, not verified against a running process.', wraplength=680).pack(padx=12,pady=8)
+            output = tk.Text(window, wrap='word'); output.pack(fill='both',expand=True,padx=12,pady=8)
+            output.insert('1.0', json.dumps(summary, indent=2)); output.configure(state='disabled')
+        except Exception as exc: status.set('Report not read: '+type(exc).__name__)
+    ttk.Button(history_controls, text='Background reports', command=show_background_reports).pack(side='left', padx=4)
     tree = ttk.Treeview(app, columns=('skill','change','verdict','risk','files','findings'), show='headings')
     for col, width in [('skill',190),('change',160),('verdict',100),('risk',70),('files',70),('findings',80)]:
         tree.heading(col, text=col.title()); tree.column(col, width=width, stretch=col=='skill')
