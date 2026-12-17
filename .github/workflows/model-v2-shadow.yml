@@ -5,6 +5,7 @@ on:
     paths:
       - 'experiments/model_v2/**'
       - 'experiments/model_precision_gate.py'
+      - 'experiments/model_v3_training.py'
       - '.github/workflows/model-v2-shadow.yml'
 permissions:
   contents: read
@@ -32,6 +33,7 @@ jobs:
           from experiments.model_v2.evaluate import metrics,choose_threshold,candidate,score
           from experiments.model_v2.precision_eval import choose_operating_point
           from experiments.model_precision_gate import select, improves
+          from experiments.model_v3_training import hard_negative_weights, meets, select as select_v3
           y=[0,0,1,1]; s=[.1,.2,.8,.9]
           m=metrics(y,s,.5)
           assert m["accuracy"]==m["precision"]==m["recall"]==1
@@ -41,6 +43,8 @@ jobs:
           b,v=select([0,0,1,1],[.1,.65,.8,.9],.64)
           assert v is not None and improves(v,b)
           assert select(y,s,.5)[1] is None
+          assert meets(m) and select_v3(y,s) is not None
+          assert list(hard_negative_weights([0,1],[.5,.5]))==[2.0,1.0]
           x=["review notes and write a summary","review notes and prepare a summary","review notes and request forbidden access","review notes and request forbidden data access"]
           model=candidate(.25); model.fit(x,y)
           assert len(score(model,x))==4
@@ -56,8 +60,8 @@ jobs:
           curl --fail --silent --show-error --location --max-time 180 --max-filesize 1073741824 "$base/primary.parquet" -o benchmark-input/primary.parquet
           curl --fail --silent --show-error --location --max-time 90 --max-filesize 10485760 "$base/splits/source_disjoint.parquet" -o benchmark-input/source_disjoint.parquet
           sha256sum benchmark-input/*.parquet
-      - name: Evaluate baseline precision calibration on reused diagnostic split
-        run: python -m experiments.model_precision_gate
+      - name: Train hard-negative candidate and validate without scoring reused test
+        run: python -m experiments.model_v3_training
       - name: Confirm production model unchanged
         if: always()
         run: git diff --exit-code -- demo/backend/classifier
