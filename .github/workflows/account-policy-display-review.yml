@@ -24,3 +24,20 @@ jobs:
           python test_raunit_account_overview.py
       - name: Check auth source syntax only
         run: node --input-type=module --check < demo/frontend/auth.entry.js
+      - name: Rebuild auth browser bundle in isolated directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$(mktemp -d)"
+          cp demo/frontend/auth.entry.js "$stage/"
+          cp demo/frontend/auth.build-lock.json "$stage/package-lock.json"
+          cd "$stage"
+          node -e 'const lock=require("./package-lock.json"); const deps=lock.packages[""].dependencies; require("fs").writeFileSync("package.json",JSON.stringify({name:lock.name,version:"1.0.0",private:true,dependencies:deps}))'
+          npm ci --ignore-scripts --no-audit --no-fund
+          ./node_modules/.bin/esbuild auth.entry.js --bundle --minify --platform=browser --format=esm --outfile=auth.bundle.js
+          test -s auth.bundle.js
+          node --input-type=module --check < auth.bundle.js
+          grep -Fq 'Resets at midnight IST' auth.bundle.js
+          grep -Fq 'Account policy unavailable.' auth.bundle.js
+          sha256sum auth.bundle.js
+          echo 'PASS: isolated bundle build and syntax validation; no live deployment'
