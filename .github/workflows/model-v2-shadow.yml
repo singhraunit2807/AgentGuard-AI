@@ -1,0 +1,56 @@
+name: Model V2 private shadow experiment
+on:
+  push:
+    branches: [feature/model-v2-shadow-evaluation]
+    paths:
+      - 'experiments/model_v2/**'
+      - '.github/workflows/model-v2-shadow.yml'
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '2'
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Install pinned evaluation dependencies
+        run: python -m pip install -r demo/requirements.txt pyarrow==22.0.0
+      - name: Verify evaluator with harmless in-memory fixtures
+        run: |
+          python - <<'PY'
+          from experiments.model_v2.evaluate import metrics,choose_threshold,candidate,score
+          y=[0,0,1,1]; s=[.1,.2,.8,.9]
+          m=metrics(y,s,.5)
+          assert m["accuracy"]==m["precision"]==m["recall"]==1
+          assert m["false_positive_rate"]==0
+          assert choose_threshold(y,s)["f1"]==1
+          x=["write a summary of notes","prepare a summary of notes","request forbidden access","request forbidden data access"]
+          model=candidate(.25); model.fit(x,y)
+          assert len(score(model,x))==4
+          print("PASS: metric arithmetic, threshold selection and candidate training smoke test; not performance evidence")
+          PY
+      - name: Fetch exact benchmark revision, static tables only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir benchmark-input
+          rev=d4b42ce5766a6e0359c987cf59c1007cb3795a90
+          base="https://huggingface.co/datasets/ProtectSkills/MaliciousSkillBench/resolve/$rev"
+          curl --fail --silent --show-error --location --max-time 180 --max-filesize 1073741824 "$base/primary.parquet" -o benchmark-input/primary.parquet
+          curl --fail --silent --show-error --location --max-time 90 --max-filesize 10485760 "$base/splits/source_disjoint.parquet" -o benchmark-input/source_disjoint.parquet
+          sha256sum benchmark-input/*.parquet
+      - name: Train candidate and evaluate on frozen held-out split
+        run: python experiments/model_v2/evaluate.py
+      - name: Confirm production model unchanged
+        if: always()
+        run: git diff --exit-code -- demo/backend/classifier
