@@ -4,6 +4,7 @@ from backend.classifier.hybrid_policy import hybrid_decision
 
 from .ast_analyzer import analyze_python_ast
 from .command_detector import detect_commands
+from .context_evidence import annotate_findings, source_kind_for_file
 from .dependency_analyzer import analyze_dependencies, extract_install_references
 from .file_access_detector import detect_file_access
 from .manifest_analyzer import scan_manifest
@@ -87,10 +88,7 @@ def scan_package_snapshot(
             incomplete = True
             continue
 
-        add_findings(detect_commands(text), filename)
-        add_findings(detect_file_access(text), filename)
-        add_findings(detect_network(text), filename)
-        add_findings(detect_obfuscation(text), filename)
+        add_findings(annotate_findings(detect_commands(text) + detect_file_access(text) + detect_network(text) + detect_obfuscation(text), text, source_kind_for_file(filename)), filename)
 
         domains.update(extract_domains(text))
         dependencies.update(extract_install_references(text))

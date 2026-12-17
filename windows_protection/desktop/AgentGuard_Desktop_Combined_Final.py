@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 import threading
 from pathlib import Path
 from queue import Queue, Empty
+from security_history import SecurityHistory, summarize_monitor_log
 
 DEMO = (Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else
         Path.home() / 'AgentGuard-AI-Production' / 'demo')
@@ -337,14 +338,46 @@ def build_portable():
 
 def gui(engine):
     import tkinter as tk
-    from tkinter import ttk, filedialog
+    from tkinter import ttk, filedialog, messagebox
     app = tk.Tk(); app.title('AgentGuard-AI | Desktop Security Agent — pilot'); app.geometry('900x620')
     root = None; cache = {}; running = False; generation = 0; messages = Queue()
+    history = SecurityHistory(); remember = tk.BooleanVar(value=False)
     auto = tk.BooleanVar(value=False); status = tk.StringVar(value='Select a dedicated AI skill folder or collection.'); chosen = tk.StringVar(value='No folder selected')
     ttk.Label(app, text='AgentGuard-AI | Local Skill Discovery', font=('Segoe UI', 18, 'bold')).pack(anchor='w', padx=16, pady=12)
     ttk.Label(app, text='Read-only analysis. No execution, deletion, quarantine or cloud upload.\nChecks selected skill folders only; managed-runtime demo is not OS-wide monitoring.').pack(anchor='w', padx=16)
     controls = ttk.Frame(app); controls.pack(fill='x', padx=16, pady=12)
     ttk.Label(app, textvariable=chosen, wraplength=840).pack(anchor='w', padx=16)
+    history_controls = ttk.Frame(app); history_controls.pack(fill='x', padx=16, pady=4)
+    ttk.Checkbutton(history_controls, text='Keep local summary history (opt-in)', variable=remember).pack(side='left')
+    def show_history():
+        window = tk.Toplevel(app); window.title('Local security summary history'); window.geometry('780x450')
+        output = tk.Text(window, wrap='word'); output.pack(fill='both', expand=True, padx=12, pady=12)
+        output.insert('1.0', json.dumps(list(history.records), indent=2)); output.configure(state='disabled')
+    def save_history():
+        filename = filedialog.asksaveasfilename(title='Save new local summary file', defaultextension='.json', filetypes=[('JSON history', '*.json')])
+        if filename:
+            try: history.export_new(filename); status.set('Local summary saved. No content or file paths included.')
+            except Exception as exc: status.set('History not saved: '+type(exc).__name__+' (choose a new file)')
+    def load_history():
+        filename = filedialog.askopenfilename(title='Open local summary history', filetypes=[('JSON history', '*.json')])
+        if filename and messagebox.askyesno('Replace local session history?', 'Load this summary and replace current in-memory history? Imported records are not trusted security evidence.'):
+            try: history.load(filename); show_history()
+            except Exception as exc: status.set('History not loaded: '+type(exc).__name__)
+    ttk.Button(history_controls, text='History', command=show_history).pack(side='left', padx=4)
+    ttk.Button(history_controls, text='Save history', command=save_history).pack(side='left', padx=4)
+    ttk.Button(history_controls, text='Load history', command=load_history).pack(side='left', padx=4)
+    def show_background_reports():
+        filename = filedialog.askopenfilename(title='Select existing local AgentGuard report-only JSONL log', filetypes=[('JSONL report', '*.jsonl')])
+        if not filename: return
+        try:
+            safe_directory(Path(filename).parent)
+            summary = summarize_monitor_log(filename)
+            window = tk.Toplevel(app); window.title('Background report summary (not live task verification)'); window.geometry('720x400')
+            ttk.Label(window, text='Recent selected log only. Status is reported by the log, not verified against a running process.', wraplength=680).pack(padx=12,pady=8)
+            output = tk.Text(window, wrap='word'); output.pack(fill='both',expand=True,padx=12,pady=8)
+            output.insert('1.0', json.dumps(summary, indent=2)); output.configure(state='disabled')
+        except Exception as exc: status.set('Report not read: '+type(exc).__name__)
+    ttk.Button(history_controls, text='Background reports', command=show_background_reports).pack(side='left', padx=4)
     tree = ttk.Treeview(app, columns=('skill','change','verdict','risk','files','findings'), show='headings')
     for col, width in [('skill',190),('change',160),('verdict',100),('risk',70),('files',70),('findings',80)]:
         tree.heading(col, text=col.title()); tree.column(col, width=width, stretch=col=='skill')
@@ -383,9 +416,13 @@ def gui(engine):
             if error: status.set('Review required: '+error)
             else:
                 rows, cache, skipped = result
+                history_failed = False
+                if remember.get():
+                    try: history.add_scan(rows, skipped)
+                    except (TypeError, ValueError): history_failed = True
                 for row in rows:
                     item = tree.insert('', 'end', values=tuple(row.get(k,'—') for k in ('skill','change','verdict','risk','files','findings'))); displayed[item] = row
-                status.set(f'{len(rows)} result(s). {len(skipped)} folder(s) skipped. No execution authorized. Select a row for details.')
+                status.set(f'{len(rows)} result(s). {len(skipped)} folder(s) skipped. No execution authorized. Select a row for details.' + (' History update failed.' if history_failed else ''))
         app.after(150, poll)
     def tick():
         if auto.get() and root is not None and not running: scan()
