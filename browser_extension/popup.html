@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentGuard-AI</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true">AG</span><div><h1>AgentGuard-AI</h1><p>AI skill security review</p></div></div></header>
+<main>
+<section class="panel">
+<h2>Review selected content</h2>
+<label for="skill">Skill text</label>
+<textarea id="skill" rows="7" maxlength="16000" placeholder="Paste only the skill text you want to review." spellcheck="false"></textarea>
+<div class="meta"><span id="count">0 / 16000</span><button id="clear" type="button">Clear</button></div>
+<button id="scan" type="button" disabled>Scan (integration pending)</button>
+<p id="status" role="status" aria-live="polite">Setup preview. No scan has been performed.</p>
+</section>
+<section class="panel privacy"><h2>Privacy and safety</h2><p>Nothing is sent or stored in this setup preview. No page access, background monitoring or skill execution is enabled.</p></section>
+</main>
+<footer>Local extension prototype · 0.1.0</footer>
+<script src="popup.js"></script>
+</body>
+</html>
