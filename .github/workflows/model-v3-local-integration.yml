@@ -1,0 +1,55 @@
+name: V3 local integration
+on:
+  push:
+    branches: [feature/model-v3-local-integration]
+    paths:
+      - 'demo/backend/classifier/**'
+      - 'experiments/model_v3_local_profile.py'
+      - 'experiments/test_model_v3_local_profile.py'
+      - '.github/workflows/model-v3-local-integration.yml'
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      AGENTGUARD_SKILL_MODEL: baseline
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r demo/requirements.txt pyarrow==22.0.0
+      - run: python -m unittest experiments.test_model_v3_local_profile -v
+  reproduce:
+    needs: fixture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '2'
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r demo/requirements.txt pyarrow==22.0.0
+      - name: Fetch pinned static benchmark tables
+        run: |
+          set -euo pipefail
+          mkdir benchmark-input
+          base="https://huggingface.co/datasets/ProtectSkills/MaliciousSkillBench/resolve/d4b42ce5766a6e0359c987cf59c1007cb3795a90"
+          curl --fail --silent --show-error --location --max-time 180 --max-filesize 1073741824 "$base/primary.parquet" -o benchmark-input/primary.parquet
+          curl --fail --silent --show-error --location --max-time 90 --max-filesize 10485760 "$base/splits/source_disjoint.parquet" -o benchmark-input/source_disjoint.parquet
+      - name: Reproduce V3 and exercise real classifier and hybrid policy
+        run: python -m experiments.model_v3_local_profile
+      - name: No model export or production deployment
+        if: always()
+        run: git diff --exit-code -- demo/backend/classifier/model
