@@ -1,18 +1,19 @@
-# AgentGuard-AI browser extension (development preview)
+# AgentGuard-AI browser extension (local pilot)
 
-## Architecture and boundary
-Chrome/Edge Manifest V3 action popup -> user-reviewed text -> future explicit scan action -> displayed result.
-Batch 1 is a local UI preview only. Scan is deliberately disabled. There is no network request, storage, telemetry, content script, page access, background worker, or execution capability. No production API or database is modified.
+Chrome/Edge Manifest V3 popup -> user-pasted text -> bounded local preliminary rule review -> visible warnings. No page scraping, background monitoring, content storage, network requests, telemetry, automatic blocking or execution. No permissions requested.
 
 ## Eight-step plan
-1. Separate extension folder and architecture.
-2. Manifest V3 with no permissions at this stage.
-3. Branded popup with text input, count, clear and truthful status.
-4. Explicit user-controlled selection and input validation.
-5. Verify existing API contract and integrate only supported, authorized requests; do not bypass auth or quotas. If unsupported, use an explicit official-site handoff and disclose limitation.
-6. Render risk and warnings safely; never render untrusted HTML or execute skill content.
-7. Test security boundaries, failures and actual browser loading.
-8. Package ZIP and update GitHub evidence after tests.
+1. Separate extension architecture and folder.
+2. Manifest V3 with no permissions.
+3. Branded popup.
+4. Manual text selection/paste, length and empty checks, preliminary local rules.
+5. Existing API contract inspected. Direct scan requests are restricted to the official website origin. A fixed official scanner link implements an explicit manual handoff, not direct extension API scanning. Direct authenticated integration remains blocked by current production restrictions.
+6. Rule score and warnings, safe text-only rendering. No-indicator result does not mean safe; score is not an AI probability.
+7. Local and real browser tests.
+8. Package ZIP and GitHub evidence.
 
-## Preview installation
-Use chrome://extensions or edge://extensions, Developer mode, Load unpacked, and select the browser_extension folder. Do not use the production project root. This preview cannot scan yet. Browser installation and visual testing remain pending.
+## API evidence
+Public /health returned HTTP 200; /openapi.json listed /api/v1/scan. Repository demo/backend/api/api_guard.py rejects mismatched origins with HTTP 403, "Use the beta website directly". No server, database, quota, origin policy or model changes. Users sign in and submit text manually on the official site; the extension transfers no text or credentials.
+
+## Installation and tests
+Use chrome://extensions or edge://extensions, Developer mode, Load unpacked, and select browser_extension. Run node --test browser_extension/tests/local-review.test.cjs with Node.js. No npm install is required. Browser installation testing remains pending. Local review does not inspect archives or dependencies and cannot detect every threat. Closing the popup discards its state.
