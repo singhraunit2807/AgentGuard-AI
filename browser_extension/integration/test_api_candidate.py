@@ -125,9 +125,19 @@ class ContractTests(unittest.TestCase):
         self.assertFalse(data["execution_enabled"])
 
     def test_only_text_route(self):
-        for path in ["/api/v1/package","/api/v1/github","/docs","/openapi.json"]:
-            self.assertEqual(self.client.post(path).status_code,404)
+        for path in ["/api/v1/package","/api/v1/github","/docs","/openapi.json","/api/v1/scan/"]:
+            for headers in [{}, {"Origin": ORIGIN, "Authorization": AUTH}]:
+                response = self.client.post(path, headers=headers, json={"text":TEXT})
+                self.assertEqual(response.status_code,404)
+                self.assertNotIn("access-control-allow-origin",response.headers)
+            preflight = self.client.options(path, headers={
+                "Origin":ORIGIN,"Access-Control-Request-Method":"POST"})
+            self.assertEqual(preflight.status_code,404)
         self.verify.assert_not_called()
+        self.reserve.assert_not_called()
+        self.account.assert_not_called()
+        self.history.assert_not_called()
+        self.classifier.classify.assert_not_called()
 
 if __name__=="__main__":
     unittest.main(verbosity=2)
