@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "AgentGuard-AI",
-  "version": "0.1.0",
-  "description": "User-controlled AI skill security review.",
+  "version": "0.2.0",
+  "description": "User-controlled preliminary AI skill text review.",
   "action": {
     "default_title": "AgentGuard-AI",
     "default_popup": "popup.html"
