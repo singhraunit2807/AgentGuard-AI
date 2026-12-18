@@ -1,15 +1,21 @@
 {
   "manifest_version": 3,
   "name": "AgentGuard-AI (OAuth staging review)",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "User-controlled preliminary AI skill text review.",
   "action": {
     "default_title": "AgentGuard-AI",
     "default_popup": "popup.html"
   },
-  "permissions": [],
+  "permissions": [
+    "identity"
+  ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none';"
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src https://gqkozhhhzeeoctxqvgbf.supabase.co https://agentguard-ai-oauth-testing.vercel.app; base-uri 'none';"
   },
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArCDNUSCum+nJJKDTMCE0RwJeupBbiN8ew/pCYLNtbGUHzxJgeGjwJ96i9SLUBZMal+rj0Y4FJEpOhKS3Kndf75O1da0/8SwNCpMBO7n0Z6JBw3YDDE6HP0OkBrT+mJil7YjkDU8aa8rOROfs3s5t4zq9OYh2rZ9+qMv63KfQJ6PuL+LqTNBMpOIvLDcM3B5mzuYY+MpJUZwYEvNxt8zqtx+egAwsq94YR6h4E08tEic+LaDOScHXzAcTly9+oE32fECshLzp/dGZa5J6KeaTARRUKpr4cdOvEsn0o9dYWDfKuvCfWQWcNfMbnbdHVPEO1dlTud1cmWRyGOpLAXTvFQIDAQAB"
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArCDNUSCum+nJJKDTMCE0RwJeupBbiN8ew/pCYLNtbGUHzxJgeGjwJ96i9SLUBZMal+rj0Y4FJEpOhKS3Kndf75O1da0/8SwNCpMBO7n0Z6JBw3YDDE6HP0OkBrT+mJil7YjkDU8aa8rOROfs3s5t4zq9OYh2rZ9+qMv63KfQJ6PuL+LqTNBMpOIvLDcM3B5mzuYY+MpJUZwYEvNxt8zqtx+egAwsq94YR6h4E08tEic+LaDOScHXzAcTly9+oE32fECshLzp/dGZa5J6KeaTARRUKpr4cdOvEsn0o9dYWDfKuvCfWQWcNfMbnbdHVPEO1dlTud1cmWRyGOpLAXTvFQIDAQAB",
+  "host_permissions": [
+    "https://gqkozhhhzeeoctxqvgbf.supabase.co/*",
+    "https://agentguard-ai-oauth-testing.vercel.app/*"
+  ]
 }
