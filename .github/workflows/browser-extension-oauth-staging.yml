@@ -1,0 +1,45 @@
+name: Browser extension OAuth staging
+on:
+  push:
+    branches: [feature/browser-extension-api-review]
+    paths:
+      - 'browser_extension/**'
+      - '.github/workflows/browser-extension-oauth-staging.yml'
+permissions:
+  contents: read
+jobs:
+  oauth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Extension OAuth and local review tests
+        run: |
+          node --check browser_extension/oauth-connection.js
+          node --test browser_extension/tests/local-review.test.cjs browser_extension/tests/oauth-policy.test.cjs
+      - name: Consent and verified claims policies
+        working-directory: browser_extension/integration/consent_site
+        run: npm test
+      - name: Build consent UI
+        working-directory: browser_extension/integration/consent_site
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run build
+          test -s public/consent.js
+      - name: Package staging extension only
+        run: |
+          mkdir -p "$RUNNER_TEMP/ag-oauth-package"
+          cp browser_extension/{manifest.json,popup.html,popup.css,popup.js,local-review.js,oauth-connection.html,oauth-connection.js,oauth-policy.js} "$RUNNER_TEMP/ag-oauth-package/"
+          (cd "$RUNNER_TEMP/ag-oauth-package" && zip -q "$RUNNER_TEMP/AgentGuard-AI-Staging-v0.3.0.zip" ./*)
+          unzip -t "$RUNNER_TEMP/AgentGuard-AI-Staging-v0.3.0.zip"
+          sha256sum "$RUNNER_TEMP/AgentGuard-AI-Staging-v0.3.0.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: AgentGuard-AI-Staging-v0.3.0
+          path: ${{ runner.temp }}/AgentGuard-AI-Staging-v0.3.0.zip
+          retention-days: 7
