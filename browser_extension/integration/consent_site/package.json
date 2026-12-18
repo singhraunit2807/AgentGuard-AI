@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test policy.test.mjs"
+    "test": "node --test policy.test.mjs session-policy.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1"
