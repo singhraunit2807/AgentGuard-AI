@@ -1,0 +1,78 @@
+name: Model V2 private shadow experiment
+on:
+  push:
+    branches: [feature/model-v2-shadow-evaluation]
+    paths:
+      - 'experiments/model_v2/**'
+      - 'experiments/model_precision_gate.py'
+      - 'experiments/model_v3_training.py'
+      - 'experiments/model_v3_external.py'
+      - 'experiments/model_v3_skillsbench.py'
+      - '.github/workflows/model-v2-shadow.yml'
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '2'
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Install pinned evaluation dependencies
+        run: python -m pip install -r demo/requirements.txt pyarrow==22.0.0
+      - name: Verify evaluator with harmless in-memory fixtures
+        run: |
+          python - <<'PY'
+          from experiments.model_v2.evaluate import metrics,choose_threshold,candidate,score
+          from experiments.model_v2.precision_eval import choose_operating_point
+          from experiments.model_precision_gate import select, improves
+          from experiments.model_v3_training import hard_negative_weights, meets, select as select_v3
+          y=[0,0,1,1]; s=[.1,.2,.8,.9]
+          m=metrics(y,s,.5)
+          assert m["accuracy"]==m["precision"]==m["recall"]==1
+          assert m["false_positive_rate"]==0
+          assert choose_threshold(y,s)["f1"]==1
+          assert choose_operating_point(y,s)["f1"]==1
+          b,v=select([0,0,1,1],[.1,.65,.8,.9],.64)
+          assert v is not None and improves(v,b)
+          assert select(y,s,.5)[1] is None
+          assert meets(m) and select_v3(y,s) is not None
+          assert list(hard_negative_weights([0,1],[.5,.5]))==[2.0,1.0]
+          x=["review notes and write a summary","review notes and prepare a summary","review notes and request forbidden access","review notes and request forbidden data access"]
+          model=candidate(.25); model.fit(x,y)
+          assert len(score(model,x))==4
+          print("PASS: metric arithmetic, threshold selection and candidate training smoke test; not performance evidence")
+          PY
+      - name: Fetch exact benchmark revision, static tables only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir benchmark-input
+          rev=d4b42ce5766a6e0359c987cf59c1007cb3795a90
+          base="https://huggingface.co/datasets/ProtectSkills/MaliciousSkillBench/resolve/$rev"
+          curl --fail --silent --show-error --location --max-time 180 --max-filesize 1073741824 "$base/primary.parquet" -o benchmark-input/primary.parquet
+          curl --fail --silent --show-error --location --max-time 90 --max-filesize 10485760 "$base/splits/source_disjoint.parquet" -o benchmark-input/source_disjoint.parquet
+          sha256sum benchmark-input/*.parquet
+      - name: Fetch separate pinned external benchmark (static tables only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://huggingface.co/datasets/zenith6888/SkillsBench-1650/resolve/68c0d4bf857f48e5fa4f3baa4613f0c0980a7fb2"
+          for split in benign malicious; do
+            curl --fail --silent --show-error --location --max-time 90 --max-filesize 33554432 "$base/$split.parquet" -o "benchmark-input/$split.parquet"
+          done
+          sha256sum benchmark-input/benign.parquet benchmark-input/malicious.parquet
+      - name: Screen external data and evaluate frozen V3 if eligible
+        run: python -m experiments.model_v3_skillsbench
+      - name: Confirm production model unchanged
+        if: always()
+        run: git diff --exit-code -- demo/backend/classifier
