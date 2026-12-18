@@ -1,6 +1,6 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),crypto=require("node:crypto");
-const {config,makeRequest,acceptCallback,tokenBody}=require("../oauth-policy.js");
+const {config,makeRequest,acceptCallback,tokenBody,validScanText,validateScanReport}=require("../oauth-policy.js");
 test("S256 PKCE and state independently generated",async()=>{
  const a=await makeRequest(crypto.webcrypto),b=await makeRequest(crypto.webcrypto),url=new URL(a.url);
  assert.notEqual(a.state,b.state);assert.notEqual(a.verifier,b.verifier);
@@ -15,3 +15,6 @@ test("only exact matching callback accepted",()=>{
 test("public client exchange has no client secret",()=>{
  const body=tokenBody("fixture","verifier");assert.equal(body.get("client_id"),config.clientId);assert.equal(body.get("code_verifier"),"verifier");assert(!body.has("client_secret"));
 });
+
+test("remote text bounded and explicit endpoint",()=>{assert(validScanText("sample"));assert(!validScanText(" "));assert(!validScanText("x".repeat(16001)));assert.equal(config.scanEndpoint,"https://agentguard-ai-extension-testing.vercel.app/api/v1/scan");});
+test("remote report validation and execution disabled",()=>{const r={environment:"staging",execution_enabled:false,audit_persisted:false,verdict:"REVIEW",static_report:{risk_score:0},ai_report:{status:"AVAILABLE",threat_score:20},hybrid_report:{execution_enabled:false,verdict:"REVIEW"}};assert.deepEqual(validateScanReport(r),{staticScore:0,aiScore:20,verdict:"REVIEW"});for(const patch of [{environment:"production"},{execution_enabled:true},{verdict:"ALLOW"},{ai_report:{status:"AVAILABLE",threat_score:999}}])assert.throws(()=>validateScanReport({...r,...patch}));assert.equal(validateScanReport({...r,ai_report:{status:"UNAVAILABLE",threat_score:null}}).aiScore,null);});
