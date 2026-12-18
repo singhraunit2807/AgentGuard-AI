@@ -9,10 +9,11 @@ from fastapi import FastAPI, HTTPException
 from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
 from starlette.middleware.cors import CORSMiddleware
+from starlette.responses import JSONResponse
 
 from backend.api.api_guard import APIGuard
 from backend.api.account_integration import protect
-from backend.api.response_security import install_security
+from backend.api.response_security import HEADERS, install_security
 from backend.analyzer.static_analyzer import scan_skill
 from backend.classifier.hybrid_policy import hybrid_decision
 
@@ -79,7 +80,19 @@ def create_extension_api(classifier, *, extension_origin, enabled=False):
     app.add_middleware(APIGuard, enabled=enabled, origin=extension_origin,
                        max_requests=10, window=60)
     # Exact-origin preflight only; authentication still required on POST.
-    return CORSMiddleware(app, allow_origins=[extension_origin],
-                          allow_methods=["POST"],
-                          allow_headers=["Authorization", "Content-Type"],
-                          allow_credentials=False, max_age=0)
+    guarded = CORSMiddleware(app, allow_origins=[extension_origin],
+                             allow_methods=["POST"],
+                             allow_headers=["Authorization", "Content-Type"],
+                             allow_credentials=False, max_age=0)
+
+    async def text_route_only(scope, receive, send):
+        # Reject every unsupported HTTP path before admission or CORS.
+        # Otherwise the shared guard also intercepts nonexistent ZIP/GitHub
+        # routes and could reserve quota for a request that cannot be handled.
+        if scope["type"] == "http" and scope.get("path") != "/api/v1/scan":
+            return await JSONResponse(
+                {"detail": "Not found"}, status_code=404, headers=HEADERS
+            )(scope, receive, send)
+        return await guarded(scope, receive, send)
+
+    return text_route_only
