@@ -1,5 +1,5 @@
 """Isolated staging text scanner. No execution, downloads, or production services."""
-import os, json, base64, math, time
+import os, json, base64, math, time, asyncio
 from collections import deque
 from threading import Lock
 from urllib.request import Request as URLRequest, build_opener, HTTPRedirectHandler
@@ -114,9 +114,12 @@ async def scan(request:Request):
  if request.headers.get("origin")!=ORIGIN: raise HTTPException(403,"Registered extension required")
  if request.headers.get("content-type","").split(";")[0].strip().lower()!="application/json": raise HTTPException(415,"JSON required")
  body=bytearray()
- async for chunk in request.stream():
-  if len(body)+len(chunk)>MAX_BODY: raise HTTPException(413,"Input too large")
-  body.extend(chunk)
+ try:
+  async with asyncio.timeout(15):
+   async for chunk in request.stream():
+    if len(body)+len(chunk)>MAX_BODY: raise HTTPException(413,"Input too large")
+    body.extend(chunk)
+ except TimeoutError: raise HTTPException(408,"Upload timed out") from None
  try:
   data=json.loads(body)
   if not isinstance(data,dict) or set(data)!={"text"}: raise ValueError()
