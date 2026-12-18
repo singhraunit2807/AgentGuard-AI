@@ -1,7 +1,7 @@
-name: Browser extension smoke
+name: Browser extension staging identity smoke
 on:
   push:
-    branches: [feature/browser-extension]
+    branches: [feature/browser-extension-api-review]
     paths:
       - 'browser_extension/**'
       - '.github/workflows/browser-extension-smoke.yml'
