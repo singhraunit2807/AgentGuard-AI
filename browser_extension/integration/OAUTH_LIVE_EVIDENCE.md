@@ -1,0 +1,11 @@
+# OAuth staging connection — verification evidence
+
+Registered public client (user dashboard): e366ffad-79eb-401f-8bb2-480e47c7ea81. Testing project gqkozhhhzeeoctxqvgbf only.
+- Exact stable extension callback: https://mnekihlggpfiknbcbkaipagpknebonnn.chromiumapp.org/oauth2.
+- Staging site https://agentguard-ai-oauth-testing.vercel.app deployed from source commit fd43ee91e3d94e8350d0a1896f7fad40c707129c, deployment dpl_GHEmPFbHUJk5qA21yjEANNzGT1SG READY. Root, /oauth/consent, and /consent.js returned HTTP 200. A request without the expected origin/credentials to /api/session returned 403 with authenticated:false.
+- CI 50328904702: 11 extension tests + 6 consent/claims policy tests passed; consent build passed; staging ZIP integrity passed, artifact 17241307597. Inner ZIP SHA256 468bc322d79102f6b6c9583ab3910fc0e22ea04e042c80f0bbb74d975d8881d0. Download from the workflow's Artifacts section and extract both layers.
+- CI 50328834615: real unpacked Chromium smoke PASS, exact staging callback verified. CI 50324031990: 14 offline scanner API contract tests PASS.
+- OAuth token transport uses explicit identity flow, PKCE S256, independent state, exact registered callback, no embedded client secret, no persistent token storage. Read-only session endpoint requires verified claims from the staging issuer, expected registered client, authenticated role and matching verified user. It returns only connection status and scan_enabled:false, execution_enabled:false.
+- User must sign in using a dedicated staging account and approve consent. Real successful token issuance, exchange and authenticated session response have not been observed. The existing OAuth consent server configuration and dedicated testing account availability require live validation.
+- Full direct remote scan is still intentionally disabled. The older scanner API candidate uses production-bound account service code and is not deployed. Independent staging quota configuration, approved scanner deployment and actual authenticated scan remain release gates. No production login/scan quota modifications.
+- Production agentguard-ai-public-beta.vercel.app remains on deployment dpl_GdVNBPNWhMM6yew4dTjJnPQHwFq3 (READY); /health HTTP 200, online, execution_enabled:false.
