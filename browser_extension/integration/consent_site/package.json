@@ -1,0 +1,16 @@
+{
+  "name": "agentguard-oauth-staging-consent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test policy.test.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
