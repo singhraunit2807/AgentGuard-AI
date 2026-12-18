@@ -62,8 +62,8 @@ def verify(authorization):
       or type(claims.get("exp")) not in (int,float) or not math.isfinite(claims["exp"]) or claims["exp"]<=now
       or type(claims.get("iat")) not in (int,float) or not math.isfinite(claims["iat"]) or claims["iat"]>now+30):
    raise ValueError("invalid claims")
-  scopes=claims.get("scope","")
-  if not isinstance(scopes,str) or "openid" not in scopes.split(): raise ValueError("invalid scope")
+  # Supabase OAuth scopes govern OIDC/UserInfo, not API access-token authorization.
+  # The verified client_id, issuer, audience, identity and session bind this API.
  except (ValueError,KeyError,TypeError,AttributeError): raise HTTPException(401,"Invalid staging client session") from None
  return uid
 
