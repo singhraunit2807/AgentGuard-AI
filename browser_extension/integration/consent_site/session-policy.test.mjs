@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";import {config} from "./config.mjs";import {verifiedClaims} from "./session-policy.mjs";
+const now=100000;const good={iss:config.authUrl+"/auth/v1",client_id:config.clientId,role:"authenticated",aud:"authenticated",sub:"00000000-0000-4000-8000-000000000001",iat:now-10,exp:now+300,session_id:"fixture"};
+test("staging registered-client claims accepted only after upstream signature verification",()=>assert(verifiedClaims(good,now)));
+test("wrong issuer, client, role, audience and expired tokens denied",()=>{for(const patch of [{iss:"https://example.com/auth/v1"},{client_id:"other"},{role:"service_role"},{aud:"other"},{exp:now},{is_anonymous:true},{session_id:""},{iat:now+1000}])assert(!verifiedClaims({...good,...patch},now));});
