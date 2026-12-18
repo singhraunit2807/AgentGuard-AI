@@ -9,9 +9,9 @@ export default async function handler(req,res){
  if(req.headers.origin!==origin)return res.status(403).json({authenticated:false});
  res.setHeader("Access-Control-Allow-Origin",origin);
  res.setHeader("Access-Control-Allow-Headers","Authorization");
- res.setHeader("Access-Control-Allow-Methods","GET");
+ res.setHeader("Access-Control-Allow-Methods","POST");
  if(req.method==="OPTIONS")return res.status(204).end();
- if(req.method!=="GET")return res.status(405).json({authenticated:false});
+ if(req.method!=="POST")return res.status(405).json({authenticated:false});
  const auth=req.headers.authorization;
  if(typeof auth!=="string"||auth.length>8192||!/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(auth))return res.status(401).json({authenticated:false});
  try{
