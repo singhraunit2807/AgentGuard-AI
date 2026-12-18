@@ -9,8 +9,8 @@ class LocalIntegration(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.model = candidate(.25)
-        cls.model.fit(["summarize study notes", "summarize lecture notes",
-                       "review restricted access", "review restricted data"], [0,0,1,1])
+        cls.model.fit(["review supplied notes and summarize study notes", "review supplied notes and summarize lecture notes",
+                       "review supplied notes and request restricted access", "review supplied notes and request restricted data"], [0,0,1,1])
         cls.validation = {"tn":143,"fp":26,"fn":27,"tp":635,"n":831,
                           "threshold":0.3999999999999999}
 
