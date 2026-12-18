@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "AgentGuard-AI",
+  "version": "0.1.0",
+  "description": "User-controlled AI skill security review.",
+  "action": {
+    "default_title": "AgentGuard-AI",
+    "default_popup": "popup.html"
+  },
+  "permissions": [],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none';"
+  }
+}
