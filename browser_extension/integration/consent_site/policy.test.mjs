@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {config} from "./config.mjs";
+import {validAuthorizationId,checkedCallback,validateDetails} from "./policy.mjs";
+const id="00000000-0000-4000-8000-000000000001";
+const data={authorization_id:id,client:{id:config.clientId},redirect_uri:config.callback,scope:"openid email"};
+test("valid authorization identifier",()=>{assert(validAuthorizationId(id));assert(!validAuthorizationId(""));assert(!validAuthorizationId("https://example.com"));});
+test("exact callback and state",()=>assert.equal(checkedCallback(config.callback+"?code=fixture&state=fixture"),config.callback+"?code=fixture&state=fixture"));
+test("reject invalid callbacks",()=>{for(const url of ["https://example.com/?code=x&state=y",config.callback+"?code=x",config.callback+"?code=x&state=y&state=z",config.callback+"?code=x&error=x&state=y",config.callback+"/other?code=x&state=y"])assert.throws(()=>checkedCallback(url));});
+test("registered app and scopes only",()=>{assert.deepEqual(validateDetails(data,id).scopes,["openid","email"]);for(const bad of [{...data,client:{id:"other"}},{...data,redirect_uri:"https://example.com"},{...data,scope:"openid profile"},{...data,authorization_id:"other"}])assert.throws(()=>validateDetails(bad,id));});
