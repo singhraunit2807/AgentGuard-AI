@@ -23,3 +23,12 @@ Minimum absolute targets: accuracy 79.13%, precision 89.46%, recall 76.39%, F1 8
 
 ## Release
 Current public beta stays on its existing classifier with execution disabled. No model artifact has been authorized for publication. An intake checklist or successful CI diagnostic is not proof of independent performance.
+
+## Private evaluator implementation
+Use `python -m experiments.model_v3_independent_intake --data <reviewed-private-jsonl> --review <review-manifest-json>` from repository root with the pinned benchmark-input tables. The JSONL records require case_id, label (0/1), text, text_sha256, source_family, source_revision, review_reference, rights_status ("approved_for_evaluation"). The separate review JSON requires dataset_sha256, rights_reviewed, source_independence_reviewed, text_labels_reviewed, review_reference and approved_source_families. Do not commit actual evaluation data or unverified attestations. Metadata checks and text overlap screening do not independently establish source-family independence or legal rights. Compare both models only after minimum support is met. Output is aggregate metrics and a numerical gate, never deployment authorization. Fixture tests are not performance evidence.
+
+## Cross-surface rollout gates
+- Website/API: existing create_app accepts a classifier; the deployed default remains baseline. Replace only with a qualified, pinned artifact after regression and latency review; verify model identity in real responses and retain prior deployment for rollback.
+- Desktop: the current engine explicitly selects baseline and packages skill_baseline.joblib and skill_metrics.json. Rebuild with approved V3 model and metadata, independently verify artifact integrity and Windows clean-client behavior, and obtain redistribution clearance before release.
+- Browser extension: local heuristic review is not an ML model. Remote staging scanner explicitly uses baseline; switch only its authorized backend after qualification, retain the OAuth/quotas, report the true model ID and verify a real authenticated scan. No extension-side arbitrary execution.
+- No release gate is relaxed. V3 local integration CI 50359786152 reproduced all validation confusion counts and passed four integration fixtures. Independent testing is not completed.
