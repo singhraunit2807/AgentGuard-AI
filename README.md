@@ -1,5 +1,7 @@
 # AgentGuard-AI
 
+**20 December 2026 checkpoint:** [Current source index and presentation verification](docs/PRESENTATION_SOURCE_INDEX.md). The original initialization notes below describe the historical main-branch scaffold, not the full current branch collection. Full integration remains pending.
+
 A Zero-Trust Framework for Securing Third-Party Skills in Agentic AI Ecosystems.
 
 B.Tech CSE seventh-semester research project. Development target: 5–16 December 2026, subject to guide approval.
