@@ -6,7 +6,7 @@ import os
 import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
-from threading import BoundedSemaphore
+from threading import BoundedSemaphore, Lock
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
@@ -21,7 +21,6 @@ from backend.analyzer.package_snapshot import capture_package_snapshot
 from backend.analyzer.github_ingestion import (RepositoryError, parse_repository_url, download_archive, snapshot_repository)
 from backend.analyzer.archive_ingestion import MAX_ARCHIVE_SIZE
 from backend.lockfile.file_integrity import hash_snapshot
-from backend.classifier.skill_classifier import SkillClassifier
 from backend.classifier.hybrid_policy import hybrid_decision
 from backend.api.api_guard import APIGuard
 from backend.api.response_security import install_security
@@ -40,6 +39,29 @@ class GitHubScanRequest(BaseModel):
     url: str = Field(min_length=1, max_length=256)
 
 
+class _LazySkillClassifier:
+    """Defer model loading until classification; share one instance per app."""
+
+    def __init__(self, factory=None):
+        self._factory = factory
+        self._instance = None
+        self._lock = Lock()
+
+    def classify(self, text):
+        with self._lock:
+            if self._instance is None:
+                factory = self._factory
+                if factory is None:
+                    from backend.classifier.skill_classifier import SkillClassifier
+                    factory = SkillClassifier
+                instance = factory()
+                if not callable(getattr(instance, "classify", None)):
+                    raise TypeError("Invalid classifier instance")
+                self._instance = instance
+            instance = self._instance
+        return instance.classify(text)
+
+
 def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
     if public_enabled is None:
         public_enabled = os.environ.get("AGENTGUARD_PUBLIC_BETA_ENABLED") == "1"
@@ -50,7 +72,7 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
                 url.query or url.fragment or
                 (url.scheme != "https" and origin != "http://127.0.0.1:8002")):
             raise ValueError("Public beta requires an exact HTTPS origin")
-    classifier = classifier if classifier is not None else SkillClassifier()
+    classifier = classifier if classifier is not None else _LazySkillClassifier()
     gate = BoundedSemaphore(1)
     app = FastAPI(title="AgentGuard-AI Public Beta", version="0.17.0", redirect_slashes=False)
     app.add_middleware(APIGuard, enabled=public_enabled, origin=origin,
