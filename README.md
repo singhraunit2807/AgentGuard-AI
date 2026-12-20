@@ -22,6 +22,8 @@ The default branch contains actual source snapshots, tests and historical evalua
 | Versioned database schema | [research/supabase](research/supabase) |
 | Standalone unit tests | [tests](tests) |
 
+**Backend source:** [canonical backend](backend), [recovered historical backend sources](research/recovered-local-20261208), and [backend consolidation notes](research/BACKEND_CONSOLIDATION.md). The recovered snapshots are not a verified unified runtime.
+
 ## Architecture
 
 Skill ingestion → static analysis → AI-assisted classification → conservative policy review → explicit approval and signed permission design → restricted runtime research → reporting.
