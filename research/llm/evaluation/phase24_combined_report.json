@@ -1,0 +1,28 @@
+{
+  "curated_regression_only": true,
+  "cases": 16,
+  "counts": {
+    "baseline": {
+      "missed": 7,
+      "benign_flagged": 0
+    },
+    "candidate_shadow": {
+      "missed": 3,
+      "benign_flagged": 0
+    },
+    "local_llm": {
+      "missed": 0,
+      "benign_flagged": 0
+    },
+    "conservative_union": {
+      "missed": 0,
+      "benign_flagged": 0
+    }
+  },
+  "local_llm_regression_gate": true,
+  "combined_endpoint_smoke_passed": true,
+  "candidate_mode": "SHADOW_ONLY",
+  "production_changed": false,
+  "external_ai_provider": null,
+  "execution_authorized": false
+}

@@ -1,52 +1,49 @@
 # AgentGuard-AI
 
-**20 December 2026 checkpoint:** [Current source index and presentation verification](docs/PRESENTATION_SOURCE_INDEX.md). The original initialization notes below describe the historical main-branch scaffold, not the full current branch collection. Full integration remains pending.
+A Zero-Trust Framework for Securing Third-Party Skills in Agentic AI Ecosystems. B.Tech CSE research project.
 
-A Zero-Trust Framework for Securing Third-Party Skills in Agentic AI Ecosystems.
+[Live public beta](https://agentguard-ai-public-beta.vercel.app/) · [Presentation source index](docs/PRESENTATION_SOURCE_INDEX.md) · [Research source inventory](research/SOURCE_INVENTORY.md)
 
-B.Tech CSE seventh-semester research project. Development target: 5–16 December 2026, subject to guide approval.
+## Project source on main
+
+The default branch contains actual source snapshots, tests and historical evaluation results, not just scaffolding. The `research/` directory preserves existing branch code as an isolated source collection. It is not a single integrated production build.
+
+| Area | Source |
+|---|---|
+| FastAPI web scanner and analysis | [research/demo](research/demo) |
+| Static analyzers and classifier | [research/demo/backend](research/demo/backend) |
+| Optimization candidate | [research/demo/app.py](research/demo/app.py) |
+| Standalone optimization | [backend/classifier](backend/classifier) |
+| Browser extension | [research/browser_extension](research/browser_extension) |
+| Local LLM training and evaluation | [research/llm](research/llm) |
+| Model research | [research/experiments](research/experiments) |
+| Windows protection research | [research/windows_protection](research/windows_protection) |
+| Sandbox and earlier implementations | [research/backend](research/backend), [research/legacy](research/legacy) |
+| Versioned database schema | [research/supabase](research/supabase) |
+| Standalone unit tests | [tests](tests) |
 
 ## Architecture
 
-Skill ingestion → Static analysis → Offline NLP classifier → Policy decision → Explicit approval and signed permission lockfile → Verified restricted runtime → Audit and report.
+Skill ingestion → static analysis → AI-assisted classification → conservative policy review → explicit approval and signed permission design → restricted runtime research → reporting.
 
-## Project layout
+## Results and limitations
 
-- `backend/`: FastAPI, analyzers, classifier, lockfile, sandbox and monitoring
-- `frontend/`: React dashboard
-- `datasets/`: dataset metadata and preparation (licensed data stored locally)
-- `samples/`: inert test fixtures
-- `tests/`: unit and integration tests
-- `docker/`: sandbox configuration
-- `docs/`: requirements, interfaces and development notes
+- [Historical local model comparison](research/llm/evaluation/model_comparison_v2.json): 116 test samples, reported fine-tuned accuracy 90.52%, F1 90.76%; 6 false negatives.
+- [Hosted baseline metrics](research/demo/backend/classifier/model/skill_metrics.json): reported test accuracy 69.13% on 1,380 samples.
+- [Curated combined regression report](research/llm/evaluation/phase24_combined_report.json): 16 cases; not an independent benchmark.
+- [Fresh scoped policy check](research/POLICY_SMOKE_RESULT.md): six offline checks passed on the hash-matched hybrid policy source.
 
-## Status
-
-Repository initialization. The full research architecture is not yet implemented or validated. The earlier browser preview is a separate limited demonstration and does not run Docker: https://agentguard-ai-preview-singhraunit2807.vercel.app
+The recorded evaluation results are historical artifacts, not newly reproduced model runs. The original optimized deployment and laptop-only source remain unrecovered; the optimization candidate is a reconstruction. No full integration or release approval is claimed. Model binaries, datasets, live credentials, private logs, deployment automation and generated bundles are intentionally excluded from this source collection. Scanning does not authorize execution.
 
 ## Project team
 
-| Name | Team role |
-| --- | --- |
+| Name | Role |
+|---|---|
 | Arpit Raj Gupta | Leader |
 | Raunit Singh | Co-Leader |
 | Bittu Kumar | Team Member |
 | Deepak Noniya | Team Member |
 
-Technical module owners and backups will be assigned separately by the team.
+## Development safety
 
-## Team workflow
-
-Develop on role-specific branches and submit reviewed pull requests to main. Assign a primary and backup for each role. Do not commit secrets, private keys, real attack samples, restricted datasets, or private logs. Run security experiments only on authorized isolated systems with dummy credentials.
-
-## Security
-
-Local operation is the target. Fail closed on errors. A classifier's low-risk verdict is not proof of safety. No untrusted skill may execute on the host. Generate encrypted private keys outside the repository.
-
-Licensing and external release to be decided by the team.
-
-## Deployment and local development
-
-The browser-only demo in `demo/` is the sole public deployment artifact. It does not call a backend, execute skills, use trained models, or enforce runtime isolation. The real framework remains a local Linux application. See [deployment guide](docs/DEPLOYMENT.md) and [team workflow](docs/TEAM_WORKFLOW.md).
-
-The module folders are scaffolding, not completed security components. Only approved, reviewed changes should be merged to main. Never commit private keys, credentials, model weights, restricted data, or live malicious samples.
+The original browser demo entry points remain unchanged. Keep local environments and credentials outside version control. Treat research snapshots as separate components; review dependencies and licenses before build or distribution. See [team workflow](docs/TEAM_WORKFLOW.md).
