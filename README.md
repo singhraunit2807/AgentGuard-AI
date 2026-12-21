@@ -41,10 +41,10 @@ The recorded evaluation results are historical artifacts, not newly reproduced m
 
 | Name | Role |
 |---|---|
-| Arpit Raj Gupta | Leader |
-| Raunit Singh | Team Member |
+| Arpit Raj Gupta | Team Leader |
 | Bittu Kumar | Co-Leader |
 | Deepak Noniya | Team Member |
+| Raunit Singh | Team Member |
 
 ## Development safety
 
