@@ -27,6 +27,11 @@ def rejected(fn, status):
     else: raise AssertionError('Expected rejection')
 
 assert gh.parse_repository_url(URL)==('example','safe-skill')
+assert gh.parse_repository_url(URL+'.git')==('example','safe-skill')
+assert gh.parse_repository_url(URL+'.git/')==('example','safe-skill')
+assert gh.parse_repository_url('https://github.com/BittuKumar362/AgentGuard-Safe-Test-Repo.git')==('BittuKumar362','AgentGuard-Safe-Test-Repo')
+for invalid_suffix in ('.git', '...git', 'safe-skill.git.git'):
+    rejected(lambda:gh.parse_repository_url('https://github.com/example/'+invalid_suffix),422)
 for url in ['http://github.com/a/b','https://github.com.evil.test/a/b','https://github.com@evil.test/a/b','https://github.com:443/a/b','https://github.com/a/b/tree/main','https://github.com/a/..','https://github.com/a/%2e%2e','https://github.com/a/b?x=1','https://github.com/a/b#x','https://127.0.0.1/a/b','https://github.com/a/b\n','https://github.com/a//b']:
     rejected(lambda:gh.parse_repository_url(url),422)
 print('PASS: Repository URL allowlist and SSRF input rejection')

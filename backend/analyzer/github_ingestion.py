@@ -37,7 +37,8 @@ def parse_repository_url(value):
     if len(parts) != 3 or parts[0] != "":
         raise RepositoryError(422, "Use the repository root, not a branch or file URL")
     owner, repo = parts[1:]
-    if not OWNER.fullmatch(owner) or "--" in owner or not REPO.fullmatch(repo) or repo in (".", ".."):
+    repo = repo.removesuffix(".git")
+    if not OWNER.fullmatch(owner) or "--" in owner or not REPO.fullmatch(repo) or repo in (".", "..") or repo.endswith(".git"):
         raise RepositoryError(422, "Invalid GitHub owner or repository name")
     return owner, repo
 
