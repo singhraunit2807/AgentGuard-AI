@@ -24,6 +24,7 @@ from backend.classifier.hybrid_policy import hybrid_decision
 from backend.api.api_guard import APIGuard
 from backend.api.response_security import install_security
 from backend.api.account_integration import install_account_security
+from backend.api.report_contract import validate_report, ReportContractError
 
 ROOT = Path(__file__).resolve().parent
 
@@ -123,6 +124,12 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
                 "public_scans_enabled": bool(public_enabled),
                 "audit_persistence": False, "execution_enabled": False}
 
+    def checked_report(result, kind):
+        try:
+            return validate_report(result, kind)
+        except ReportContractError:
+            raise HTTPException(503, "Scanner report unavailable") from None
+
     @app.post("/api/v1/scan")
     def scan(request: ScanRequest):
         if len(request.text.encode("utf-8")) > 65536:
@@ -142,10 +149,10 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
             decision = hybrid_decision(static["verdict"], ai)
             if not decision["ai_result_valid"]:
                 ai = {"status": "UNAVAILABLE"}
-            return {"skill_name": static["skill_name"], "static_report": static,
+            return checked_report({"skill_name": static["skill_name"], "static_report": static,
                     "ai_report": ai, "verdict": decision["verdict"],
                     "hybrid_report": decision,
-                    "audit_persisted": False, "execution_enabled": False}
+                    "audit_persisted": False, "execution_enabled": False}, "text")
         finally:
             gate.release()
 
@@ -161,7 +168,7 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
             except (ValueError, TypeError, RecursionError, OSError):
                 raise HTTPException(422, "Invalid or unsupported package") from None
             result["audit_persisted"] = False
-            return result
+            return checked_report(result, "zip")
 
     @app.post("/api/v1/package")
     async def package(request: Request, check_cve: bool = False):
@@ -206,7 +213,7 @@ def create_app(classifier=None, *, public_enabled=None, allowed_origin=None):
                 raise HTTPException(422, "Invalid or unsupported repository package") from None
             result.update({"scan_type": "github", "repository_url": "https://github.com/" + owner + "/" + repo,
                            "source_ref": "HEAD", "audit_persisted": False, "execution_enabled": False})
-            return result
+            return checked_report(result, "github")
         finally:
             gate.release()
 

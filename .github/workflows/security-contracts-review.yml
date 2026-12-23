@@ -1,0 +1,19 @@
+name: Defensive report and audit contracts
+on:
+  push:
+    branches: [audit/security-contracts-20261224]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Compile changed Python sources
+        run: python3 -m py_compile demo/app.py demo/backend/api/report_contract.py demo/backend/api/audit_chain.py demo/test_security_contracts.py
+      - name: Run synthetic offline contract fixtures
+        working-directory: demo
+        run: python3 -m unittest -v test_security_contracts
