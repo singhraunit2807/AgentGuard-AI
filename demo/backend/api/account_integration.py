@@ -109,11 +109,11 @@ def install_account_security(app):
 
     @app.get("/api/v1/account/status")
     def account_status(authorization: str = Header(default=""), include_history: bool = False, include_usage: bool = False):
-        if include_usage:
-            uid, user = security.verify_identity(authorization)
-        else:
-            uid = security.verify_user(authorization)
+        uid, user = security.verify_identity(authorization)
         payload = {"authenticated": True, **security.read_account_policy(uid)}
+        # Bootstrap remains accessible before step-up; privileges do not.
+        payload["mfa_required"] = payload["role"] == "administrator"
+        payload["mfa_verified"] = security._verified_token_aal2(authorization, uid)
         if include_usage:
             payload["identity"] = security.account_identity(user)
             try:
@@ -144,8 +144,7 @@ def install_account_security(app):
 
     @app.get("/api/v1/admin/status")
     def admin_status(authorization: str = Header(default="")):
-        uid = security.verify_user(authorization)
-        security.require_admin(uid)
+        security.verify_administrator(authorization)
 
         return JSONResponse(
             {"administrator": True},

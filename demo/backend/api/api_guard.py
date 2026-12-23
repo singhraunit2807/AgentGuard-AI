@@ -77,7 +77,7 @@ class APIGuard:
 
         # Rate-limit before remote verification; never reserve shared quota for invalid sessions.
         try:
-            uid = await asyncio.to_thread(security.verify_user, authorization)
+            uid = await asyncio.to_thread(security.verify_scan_user, authorization)
         except HTTPException as exc:
             return await deny(exc.status_code, exc.detail, {"Cache-Control": "no-store"})
         scope["agentguard_verified_uid"] = uid

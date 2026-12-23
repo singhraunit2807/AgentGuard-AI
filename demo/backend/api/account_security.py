@@ -1,6 +1,8 @@
 import os
 import json
 import math
+import base64
+import time
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 from urllib.request import Request, build_opener, HTTPRedirectHandler
@@ -70,6 +72,48 @@ def verify_identity(authorization):
 def verify_user(authorization):
     uid, _ = verify_identity(authorization)
     return uid
+
+
+def _verified_token_aal2(authorization, uid):
+    """Call only after verify_identity authenticates the identical bearer token."""
+    try:
+        token = authorization.partition(" ")[2]
+        parts = token.split(".")
+        if len(parts) != 3 or any(not part for part in parts):
+            return False
+        payload = parts[1]
+        claims = json.loads(base64.b64decode(
+            payload + "=" * (-len(payload) % 4), altchars=b"-_", validate=True))
+        return (type(claims) is dict
+                and claims.get("sub") == uid
+                and claims.get("iss") == BASE + "/auth/v1"
+                and claims.get("role") == "authenticated"
+                and claims.get("aal") == "aal2"
+                and type(claims.get("exp")) is int
+                and claims["exp"] > time.time()
+                and str(UUID(claims["session_id"])) == claims["session_id"])
+    except (ValueError, TypeError, KeyError, AttributeError, UnicodeError):
+        return False
+
+
+def _require_verified_mfa(authorization, uid):
+    if not _verified_token_aal2(authorization, uid):
+        raise HTTPException(403, "Administrator 2FA required. Open Account, Check MFA status, then Verify current session.")
+
+
+def verify_scan_user(authorization):
+    uid, _ = verify_identity(authorization)
+    if read_account_policy(uid)["role"] == "administrator":
+        _require_verified_mfa(authorization, uid)
+    return uid
+
+
+def verify_administrator(authorization):
+    uid, _ = verify_identity(authorization)
+    require_admin(uid)
+    _require_verified_mfa(authorization, uid)
+    return uid
+
 
 def read_daily_usage(user_id):
     """Read only the server-verified account's quota; never consume or reset it."""
