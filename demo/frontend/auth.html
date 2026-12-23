@@ -1,4 +1,70 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AgentGuard-AI | Account</title><link rel="icon" href="/branding/agentguard-favicon.ico"><style>
 *{box-sizing:border-box}body{margin:0;background:#071b27;color:#e8f6fa;font:16px system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}main{width:min(100%,440px);padding:26px;background:#102d3b;border:1px solid #285260;border-radius:16px}header{text-align:center}img{border-radius:16px}h1{margin:8px 0}p{line-height:1.5;color:#b4d0da}label{display:block;margin:14px 0 6px}input,button{font:inherit;width:100%;padding:12px;border-radius:8px}input{background:#071b27;border:1px solid #4a7180;color:#fff}button{background:#70e1d6;color:#09232c;border:0;font-weight:650;cursor:pointer;margin-top:12px}button.secondary{background:#214655;color:#fff}button:disabled{opacity:.55;cursor:wait}a{color:#8dece3}#notice{white-space:pre-wrap;overflow-wrap:anywhere;min-height:24px}div[hidden],form[hidden],button[hidden]{display:none!important}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
-</style></head><body><main><header><img src="/branding/agentguard-icon-192.png" width="76" height="76" alt="AgentGuard-AI logo"><h1>AgentGuard-AI</h1><p>Secure your AI agents</p></header><div id="guest"><form id="login"><h2>Sign in</h2><label for="email">Email</label><input id="email" type="email" required autocomplete="email"><label for="password">Password</label><input id="password" type="password" required autocomplete="current-password"><button>Sign in</button></form><form id="register" hidden><h2>Create account</h2><label for="regemail">Email</label><input id="regemail" type="email" required autocomplete="email"><label for="regpassword">Password (at least 12 characters)</label><input id="regpassword" type="password" required minlength="12" autocomplete="new-password"><button>Register</button></form><form id="forgot" hidden><h2>Reset password</h2><label for="resetemail">Email</label><input id="resetemail" type="email" required autocomplete="email"><button>Send reset link</button></form><button id="googlelogin" type="button">Continue with Google</button><button class="secondary" id="showlogin" type="button">Sign in</button><button class="secondary" id="showregister" type="button">Create account</button><button class="secondary" id="showforgot" type="button">Forgot password?</button></div><form id="recovery" hidden><h2>Choose a new password</h2><label for="newpassword">New password (at least 12 characters)</label><input id="newpassword" type="password" required minlength="12" autocomplete="new-password"><button>Update password</button></form><div id="account" hidden><h2>User dashboard</h2><p id="identity"></p><p id="profileinfo"></p><p id="accountlimit"></p><h3>Account-linked scanner</h3><p>Scans use the existing public beta protection and your daily quota. No execution is authorized.</p><form id="accounttext"><label for="scantext">Skill text</label><textarea id="scantext" rows="5" maxlength="65536" required style="width:100%"></textarea><button>Scan text</button></form><form id="accountzip"><label for="scanzip">ZIP skill package</label><input id="scanzip" type="file" accept=".zip,application/zip" required><button>Scan ZIP</button></form><pre id="scanresult" style="white-space:pre-wrap;overflow-wrap:anywhere" role="status"></pre><h3>My scan history</h3><p id="historynotice" role="status"></p><ul id="historylist"></ul><button class="secondary" id="refreshhistory" type="button">Refresh scan history</button><h3>Administrator access</h3><button class="secondary" id="admincheck" type="button">Check admin access</button><p id="adminstatus" role="status"></p><button id="logout" type="button">Sign out</button></div><p id="notice" role="status" aria-live="polite">Connecting to authentication...</p><a href="/">Return to homepage / signed-in scanner</a></main><script type="module" src="/auth/client.js"></script></body></html>
+.agentguard-admin-badge{display:inline-block;padding:5px 10px;border:1px solid #34d399;border-radius:999px;color:#065f46;background:#d1fae5;font-weight:700;letter-spacing:.04em}
+/* Login-only light appearance; the signed-in account dashboard retains its existing theme. */
+body:not(:has(#account:not([hidden]))){
+  background:#f8fafc;color:#17212b;padding:24px;
+  color-scheme:light;
+}
+body:not(:has(#account:not([hidden]))) main{
+  width:min(100%,430px);padding:32px;background:#fff;
+  border:1px solid #e1e7ec;border-radius:20px;
+  box-shadow:0 12px 40px rgba(24,39,52,.07);
+}
+body:not(:has(#account:not([hidden]))) header img{width:60px;height:60px;border-radius:14px}
+body:not(:has(#account:not([hidden]))) h1{font-size:1.5rem;letter-spacing:-.035em;margin:12px 0 4px}
+body:not(:has(#account:not([hidden]))) h2{font-size:1.25rem;letter-spacing:-.025em;margin:24px 0 14px}
+body:not(:has(#account:not([hidden]))) p{color:#536375;font-size:.875rem;margin:6px 0 14px}
+body:not(:has(#account:not([hidden]))) label{font-size:.875rem;font-weight:600;color:#334155;margin:13px 0 6px}
+body:not(:has(#account:not([hidden]))) input{
+  min-height:46px;background:#fff;color:#17212b;border:1px solid #cbd5e1;border-radius:10px;
+  transition:border-color .16s ease,box-shadow .16s ease;
+}
+body:not(:has(#account:not([hidden]))) input:hover{border-color:#78939b}
+body:not(:has(#account:not([hidden]))) input:focus{border-color:#087e78;box-shadow:0 0 0 3px rgba(8,126,120,.12)}
+body:not(:has(#account:not([hidden]))) button{
+  min-height:46px;border:1px solid transparent;border-radius:10px;background:#087e78;color:#fff;
+  font-size:.94rem;font-weight:650;transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+body:not(:has(#account:not([hidden]))) button:not(:disabled):hover{background:#06635e;box-shadow:0 4px 12px rgba(6,99,94,.18)}
+body:not(:has(#account:not([hidden]))) button:not(:disabled):active{transform:translateY(1px)}
+body:not(:has(#account:not([hidden]))) button.secondary{background:#f8fafc;color:#334155;border-color:#e2e8f0}
+body:not(:has(#account:not([hidden]))) button.secondary:not(:disabled):hover{background:#eaf3f2;color:#075e59;border-color:#b5d4d1;box-shadow:none}
+body:not(:has(#account:not([hidden]))) #googlelogin{
+  display:flex;justify-content:center;align-items:center;gap:10px;
+  margin-top:16px;background:#fff;color:#3c4043;border-color:#dadce0;font-weight:500;
+}
+body:not(:has(#account:not([hidden]))) #googlelogin:not(:disabled):hover{background:#f1f6ff;border-color:#9bb9ef;color:#202124;box-shadow:0 2px 6px rgba(60,64,67,.12)}
+#googlelogin .google-mark{width:18px;height:18px;flex:0 0 18px;display:block}
+body:not(:has(#account:not([hidden]))) #showlogin,
+body:not(:has(#account:not([hidden]))) #showregister,
+body:not(:has(#account:not([hidden]))) #showforgot{margin-top:8px;font-size:.85rem;min-height:42px}
+body:not(:has(#account:not([hidden]))) #showforgot{background:transparent;border-color:transparent;color:#08726d}
+body:not(:has(#account:not([hidden]))) #notice{font-size:.8rem;min-height:20px;line-height:1.5}
+body:not(:has(#account:not([hidden]))) main>a{display:block;text-align:center;font-size:.82rem;color:#08726d;text-decoration:none}
+body:not(:has(#account:not([hidden]))) main>a:hover{text-decoration:underline;color:#054d49}
+body:not(:has(#account:not([hidden]))) :is(button,a,input):focus-visible{outline:2px solid #087e78;outline-offset:3px}
+@media(max-width:480px){body:not(:has(#account:not([hidden]))){padding:16px}body:not(:has(#account:not([hidden]))) main{padding:24px;border-radius:16px}}
+@media(prefers-reduced-motion:reduce){body:not(:has(#account:not([hidden]))) :is(input,button){transition:none}body:not(:has(#account:not([hidden]))) button:not(:disabled):active{transform:none}}
+
+/* Theme preference affects the signed-in account only. Existing guest login appearance remains intact. */
+#account .appearance-settings{margin:16px 0 20px;padding:14px;border:1px solid #4a7180;border-radius:10px}
+#account .appearance-settings label{font-size:.875rem;font-weight:600;margin:8px 0 6px}
+#account .appearance-settings select{width:100%;padding:10px;border-radius:8px;background:#071b27;color:#e8f6fa;border:1px solid #4a7180;font:inherit}
+#account .appearance-settings select:focus-visible{outline:2px solid #70e1d6;outline-offset:3px}
+#account .appearance-settings p{font-size:.8rem;margin:8px 0 0}
+#account textarea{font:inherit;padding:10px;border-radius:8px;background:#071b27;color:#e8f6fa;border:1px solid #4a7180}
+:root[data-ag-theme="dark"] body:has(#account:not([hidden])){color-scheme:dark}
+:root:not([data-ag-theme="dark"]) body:has(#account:not([hidden])){color-scheme:light;background:#f1f5f9;color:#1e293b}
+:root:not([data-ag-theme="dark"]) body:has(#account:not([hidden])) main{background:#fff;border-color:#dbe3eb;box-shadow:0 4px 16px rgba(15,23,42,.06)}
+:root:not([data-ag-theme="dark"]) body:has(#account:not([hidden])) p{color:#526176}
+:root:not([data-ag-theme="dark"]) body:has(#account:not([hidden])) input,:root:not([data-ag-theme="dark"]) #account textarea,:root:not([data-ag-theme="dark"]) #account .appearance-settings select{background:#f8fafc;color:#1e293b;border:1px solid #94a3b8}
+:root:not([data-ag-theme="dark"]) #account .appearance-settings{border-color:#dbe3eb;background:#f8fafc}
+:root:not([data-ag-theme="dark"]) #account button{background:#0f766e;color:#fff}
+:root:not([data-ag-theme="dark"]) #account button.secondary{background:#e2e8f0;color:#1e293b}
+:root:not([data-ag-theme="dark"]) body:has(#account:not([hidden])) a{color:#0f766e}
+:root:not([data-ag-theme="dark"]) #account .agentguard-admin-badge{color:#065f46}
+:root:not([data-ag-theme="dark"]) body:has(#account:not([hidden])) :is(button,a,input,textarea,select):focus-visible{outline:2px solid #0f766e;outline-offset:3px}
+</style><link rel="modulepreload" href="/auth/client.js">
+</head><body><main><header><img src="/branding/agentguard-icon-192.png" width="76" height="76" alt="AgentGuard-AI logo"><h1>AgentGuard-AI</h1><p>Secure your AI agents</p></header><div id="guest"><form id="login"><h2>Sign in</h2><label for="email">Email</label><input id="email" type="email" required autocomplete="email"><label for="password">Password</label><input id="password" type="password" required autocomplete="current-password"><button>Sign in</button></form><form id="register" hidden><h2>Create account</h2><label for="regemail">Email</label><input id="regemail" type="email" required autocomplete="email"><label for="regpassword">Password (at least 12 characters)</label><input id="regpassword" type="password" required minlength="12" autocomplete="new-password"><button>Register</button></form><form id="forgot" hidden><h2>Reset password</h2><label for="resetemail">Email</label><input id="resetemail" type="email" required autocomplete="email"><button>Send reset link</button></form><button id="googlelogin" type="button"><svg class="google-mark" viewBox="0 0 48 48" width="18" height="18" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5.2h6.7c3.9-3.6 6-8.9 6-15z"/><path fill="#34A853" d="M24 44c5.4 0 10-1.8 13.6-4.5l-6.7-5.2c-1.8 1.2-4.1 1.9-6.9 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.8 28a12 12 0 0 1 0-8v-5.3H5.9a20 20 0 0 0 0 18.6l6.9-5.3z"/><path fill="#EA4335" d="M24 11.8c3 0 5.6 1 7.6 3l5.8-5.8C33.9 5.7 29.4 4 24 4A20 20 0 0 0 5.9 14.7l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2z"/></svg>Continue with Google</button><button class="secondary" id="showlogin" type="button">Sign in</button><button class="secondary" id="showregister" type="button">Create account</button><button class="secondary" id="showforgot" type="button">Forgot password?</button></div><form id="recovery" hidden><h2>Choose a new password</h2><label for="newpassword">New password (at least 12 characters)</label><input id="newpassword" type="password" required minlength="12" autocomplete="new-password"><button>Update password</button></form><div id="account" hidden><h2>My account</h2><p id="identity" style="white-space:pre-line;overflow-wrap:anywhere"></p><p id="profileinfo"></p><p id="accountlimit"></p><section class="appearance-settings" aria-labelledby="appearanceHeading"><h3 id="appearanceHeading">Appearance</h3><label for="agentguardTheme">Theme</label><select id="agentguardTheme"><option value="system" selected>System default</option><option value="light">Normal (Light)</option><option value="dark">Dark</option></select><p>Your preference is saved in this browser when storage is available.</p></section><h3>Account-linked scanner</h3><p>Scans use the existing public beta protection and your daily quota. No execution is authorized.</p><form id="accounttext"><label for="scantext">Skill text</label><textarea id="scantext" rows="5" maxlength="65536" required style="width:100%"></textarea><button>Scan text</button></form><form id="accountzip"><label for="scanzip">ZIP skill package</label><input id="scanzip" type="file" accept=".zip,application/zip" required><button>Scan ZIP</button></form><pre id="scanresult" style="white-space:pre-wrap;overflow-wrap:anywhere" role="status"></pre><h3>My scan history</h3><p id="historynotice" role="status"></p><ul id="historylist"></ul><button class="secondary" id="refreshhistory" type="button">Refresh scan history</button><h3>Administrator access</h3><button class="secondary" id="admincheck" type="button">Check admin access</button><p id="adminstatus" role="status"></p><button id="logout" type="button">Sign out</button></div><p id="notice" role="status" aria-live="polite">Connecting to authentication...</p><a href="/">Return to homepage / signed-in scanner</a></main><script type="module" src="/auth/client.js?v=quota25"></script><script defer src="/auth/landing.js?v=appearance1"></script></body></html>

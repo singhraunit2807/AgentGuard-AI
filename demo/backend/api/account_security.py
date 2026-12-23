@@ -132,11 +132,11 @@ def read_account_policy(user_id):
         "/rest/v1/rpc/agentguard_account_policy",
         method="POST", data={"p_user_id": user_id}, privileged=True
     )
-    limits = {"administrator":100, "leader":100, "member":50, "public":10, "user":10}
+    limits = {"administrator":(100,), "leader":(100,), "member":(50,), "public":(10,25), "user":(10,25)}
     if (type(policy) is not dict or type(policy.get("role")) is not str
             or policy["role"] not in limits
             or type(policy.get("daily_limit")) is not int
-            or policy["daily_limit"] != limits[policy["role"]]
+            or policy["daily_limit"] not in limits[policy["role"]]
             or policy.get("timezone") != "Asia/Kolkata"):
         raise HTTPException(503, "Account policy unavailable")
     return {"role":policy["role"], "daily_limit":policy["daily_limit"], "timezone":policy["timezone"]}

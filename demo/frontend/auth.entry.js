@@ -40,8 +40,8 @@ async function showAccount() {
  if(!status.authenticated)throw Error('Session verification failed.');
  $('identity').textContent=session.user.email||'Signed-in account';
  const roles={administrator:'Administrator',leader:'Leader',member:'Member',user:'User',public:'User'};
- const limits={administrator:100,leader:100,member:50,user:10,public:10};
- if(!Object.hasOwn(roles,status.role)||status.daily_limit!==limits[status.role]||status.timezone!=='Asia/Kolkata')throw Error('Account policy unavailable.');
+ const limits={administrator:[100],leader:[100],member:[50],user:[10,25],public:[10,25]};
+ if(!Object.hasOwn(roles,status.role)||!limits[status.role].includes(status.daily_limit)||status.timezone!=='Asia/Kolkata')throw Error('Account policy unavailable.');
  $('profileinfo').textContent='Verified account · '+roles[status.role];
  $('accountlimit').textContent='Daily account limit: '+status.daily_limit+' scans. Resets at midnight IST. Shared global limits also apply.';
  screen('account');note('Signed in.');
