@@ -9,12 +9,16 @@
     "demo/vercel.json": "1a1905dd34d1d33cdd3ec01193b4340d07f4b1fb",
     "demo/frontend/auth.workspace.entry.js": "45649ed8b0d537f6a240da5a435e824bbdabddd1"
   },
-  "scope": "Byte-identical public browser assets and Vercel route configuration; review branch, not a complete runtime source snapshot.",
+  "scope": "Exact public browser/configuration and two account backend files; still not a complete runtime snapshot.",
   "unresolved": [
     "Exact auth.entry.js build input",
-    "Full backend source reconciliation including account usage changes",
+    "Full remaining backend source reconciliation (account usage files recovered)",
     "Reproducible frontend bundle rebuild",
     "Live authenticated acceptance",
     "Model and desktop release qualification"
-  ]
+  ],
+  "verified_account_backend": {
+    "demo/backend/api/account_security.py": "9cf6b8ad5cf618e277130060ddc2f6f59e8f50e5",
+    "demo/backend/api/account_integration.py": "1f3fe58166186e78016fed118201b68f60fd7b8a"
+  }
 }

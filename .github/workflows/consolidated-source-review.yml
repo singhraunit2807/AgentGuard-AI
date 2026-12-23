@@ -22,3 +22,5 @@ jobs:
           node --input-type=module --check < demo/frontend/auth.bundle.js
           node --input-type=module --check < demo/frontend/auth.workspace.bundle.js
           node --input-type=module --check < demo/frontend/auth.landing.js
+      - name: Compile recovered account modules
+        run: python3 -m py_compile demo/backend/api/account_security.py demo/backend/api/account_integration.py

@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 class SnapshotTests(unittest.TestCase):
     def test_public_files(self):
         manifest = json.loads((ROOT / "demo/release-source-verification.json").read_text())
-        for path, expected in manifest["verified_public_assets"].items():
+        for path, expected in {**manifest["verified_public_assets"], **manifest["verified_account_backend"]}.items():
             with self.subTest(path=path):
                 self.assertEqual(hashlib.sha1((ROOT / path).read_bytes()).hexdigest(), expected)
 

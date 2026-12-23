@@ -108,9 +108,20 @@ def install_account_security(app):
         )
 
     @app.get("/api/v1/account/status")
-    def account_status(authorization: str = Header(default=""), include_history: bool = False):
-        uid = security.verify_user(authorization)
+    def account_status(authorization: str = Header(default=""), include_history: bool = False, include_usage: bool = False):
+        if include_usage:
+            uid, user = security.verify_identity(authorization)
+        else:
+            uid = security.verify_user(authorization)
         payload = {"authenticated": True, **security.read_account_policy(uid)}
+        if include_usage:
+            payload["identity"] = security.account_identity(user)
+            try:
+                payload["usage"] = security.read_daily_usage(uid)
+            except HTTPException as exc:
+                if exc.status_code != 503:
+                    raise
+                payload["usage_unavailable"] = True
         if include_history:
             try:
                 rows = read_history(uid, authorization)

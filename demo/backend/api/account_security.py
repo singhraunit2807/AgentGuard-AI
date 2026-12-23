@@ -1,6 +1,7 @@
 import os
 import json
 import math
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError
@@ -53,7 +54,7 @@ def request(path, method="GET", data=None, token=None, privileged=False):
     except Exception:
         raise HTTPException(503, "Account service unavailable")
 
-def verify_user(authorization):
+def verify_identity(authorization):
     scheme, _, token = (authorization or "").partition(" ")
 
     if scheme.lower() != "bearer" or not token or len(token) > 8192:
@@ -62,9 +63,50 @@ def verify_user(authorization):
     user = request("/auth/v1/user", token=token)
 
     try:
-        return str(UUID(user["id"]))
+        return str(UUID(user["id"])), user
     except (ValueError, TypeError, KeyError, AttributeError):
         raise HTTPException(401, "Invalid user")
+
+def verify_user(authorization):
+    uid, _ = verify_identity(authorization)
+    return uid
+
+def read_daily_usage(user_id):
+    """Read only the server-verified account's quota; never consume or reset it."""
+    user_id = str(UUID(user_id))
+    ist = timezone(timedelta(hours=5, minutes=30))
+    for _ in range(2):
+        now = datetime.now(ist)
+        day = now.date()
+        rows = request(
+            "/rest/v1/agentguard_daily_usage?select=scans&user_id=eq." +
+            user_id + "&usage_date=eq." + day.isoformat() + "&limit=2",
+            privileged=True
+        )
+        observed = datetime.now(ist)
+        if observed.date() != day:
+            continue
+        if not isinstance(rows, list) or len(rows) > 1:
+            raise HTTPException(503, "Usage unavailable")
+        if rows:
+            row = rows[0]
+            if not isinstance(row, dict) or type(row.get("scans")) is not int or not 0 <= row["scans"] <= 100:
+                raise HTTPException(503, "Usage unavailable")
+            used = row["scans"]
+        else:
+            used = 0
+        reset = (observed + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+        return {"used": used, "usage_date": day.isoformat(),
+                "observed_at": observed.isoformat(), "reset_at": reset.isoformat()}
+    raise HTTPException(503, "Usage unavailable")
+
+def account_identity(user):
+    email = user.get("email")
+    if not isinstance(email, str) or not email or len(email) > 320:
+        email = None
+    confirmed = bool(email and isinstance(user.get("email_confirmed_at"), str)
+                     and user["email_confirmed_at"] and user.get("is_anonymous") is not True)
+    return {"email": email, "email_verified": confirmed}
 
 def enforce_quota(user_id):
     user_id = str(UUID(user_id))
