@@ -4,7 +4,7 @@ import threading
 import time
 from collections import deque
 
-from backend.api.global_quota import reserve
+from backend.api.global_quota import reserve, reserve_user_rate, USER_WINDOW_MS
 from backend.api import account_security as security
 from fastapi import HTTPException
 
@@ -81,6 +81,14 @@ class APIGuard:
         except HTTPException as exc:
             return await deny(exc.status_code, exc.detail, {"Cache-Control": "no-store"})
         scope["agentguard_verified_uid"] = uid
+
+        # Shared per-account limit follows verified identity/MFA and precedes
+        # the non-renewing global budget. Denials never consume launch quota.
+        rate = await asyncio.to_thread(reserve_user_rate, uid)
+        if rate == 0:
+            return await deny(429, "Account scanner rate limit reached", {"Retry-After": str(USER_WINDOW_MS // 1000), "Cache-Control": "no-store"})
+        if rate != 1:
+            return await deny(503, "Account rate limit unavailable", {"Cache-Control": "no-store"})
 
         quota = await asyncio.to_thread(reserve)
         if quota == 0:

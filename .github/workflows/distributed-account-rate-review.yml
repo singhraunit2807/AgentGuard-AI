@@ -1,0 +1,33 @@
+name: Distributed account rate limit review
+on:
+  push:
+    branches: [audit/distributed-account-rate-20261224]
+permissions:
+  contents: read
+jobs:
+  rate-limit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install isolated test dependencies
+        run: |
+          python3 -m pip install fastapi==0.115.12
+          if ! command -v redis-server >/dev/null || ! command -v redis-cli >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq redis-server redis-tools
+          fi
+          redis-server --bind 127.0.0.1 --port 16379 --save "" --appendonly no --daemonize yes
+          redis-cli -h 127.0.0.1 -p 16379 PING
+      - name: Verify syntax and isolated rate-limit tests
+        working-directory: demo
+        env:
+          AG_TEST_LOCAL_REDIS: "1"
+        run: |
+          python3 -m py_compile backend/api/global_quota.py backend/api/api_guard.py
+          python3 -m unittest -v test_distributed_account_rate
+      - name: Stop isolated test Redis
+        if: always()
+        run: redis-cli -h 127.0.0.1 -p 16379 SHUTDOWN NOSAVE || true
