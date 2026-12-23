@@ -1,0 +1,24 @@
+name: Consolidated public source review
+on:
+  push:
+    branches: [audit/consolidated-release-review-20261224]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify exact public assets and CSP hashes
+        working-directory: demo
+        run: python3 -m unittest -v test_release_source_snapshot
+      - name: Verify public module syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module --check < demo/frontend/auth.bundle.js
+          node --input-type=module --check < demo/frontend/auth.workspace.bundle.js
+          node --input-type=module --check < demo/frontend/auth.landing.js

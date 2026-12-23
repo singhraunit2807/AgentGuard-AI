@@ -17,3 +17,9 @@ export async function getScanToken(){
  if(error)throw error;
  return data.session?.access_token||null;
 }
+
+export async function signOutWorkspace(){
+ const auth=await client();
+ const {error}=await auth.auth.signOut({scope:'local'});
+ if(error)throw error;
+}

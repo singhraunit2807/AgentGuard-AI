@@ -1,0 +1,20 @@
+{
+  "deployment": "dpl_HSUrriAdLx4woygSA78ZApa3VnMt",
+  "verified_public_assets": {
+    "demo/frontend/index.html": "64871f1f592f7c6fa3e3cbaa91f8dbfe8e8d468e",
+    "demo/frontend/auth.html": "a662568675d5ac59c98f60d15ac3447f6f763dbf",
+    "demo/frontend/auth.bundle.js": "06b06c37ea677111fd5e603eca94c2fe89385d2d",
+    "demo/frontend/auth.workspace.bundle.js": "1948d2150a1e2c5a7172240e4a8d2b71e2550ae7",
+    "demo/frontend/auth.landing.js": "feb036f540c46c20cf92e9b12585f903912801bb",
+    "demo/vercel.json": "1a1905dd34d1d33cdd3ec01193b4340d07f4b1fb",
+    "demo/frontend/auth.workspace.entry.js": "45649ed8b0d537f6a240da5a435e824bbdabddd1"
+  },
+  "scope": "Byte-identical public browser assets and Vercel route configuration; review branch, not a complete runtime source snapshot.",
+  "unresolved": [
+    "Exact auth.entry.js build input",
+    "Full backend source reconciliation including account usage changes",
+    "Reproducible frontend bundle rebuild",
+    "Live authenticated acceptance",
+    "Model and desktop release qualification"
+  ]
+}

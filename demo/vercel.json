@@ -1,1 +1,44 @@
-{"framework":"fastapi"}
+{
+  "framework": "fastapi",
+  "headers": [
+    {
+      "source": "/auth/client.js",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "public, s-maxage=300"
+        }
+      ]
+    },
+    {
+      "source": "/auth/workspace.js",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "public, s-maxage=300"
+        }
+      ]
+    },
+    {
+      "source": "/auth/landing.js",
+      "headers": [
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "public, s-maxage=300"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self' 'sha256-bjBU2z9fnHn77N+mQ0oVPcWQRmhKUwdoSEWbGp7Jqc8=' 'sha256-LIHmA5H7tgxcySEbHoaAxQsrSUsjTvlJWUZKpVFMrPc='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://wusyzcicslkjwfgwsicm.supabase.co; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; frame-src 'none'; form-action 'self'; worker-src 'none'"
+        }
+      ]
+    }
+  ],
+  "regions": [
+    "hnd1"
+  ]
+}
