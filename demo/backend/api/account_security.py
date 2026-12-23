@@ -65,6 +65,8 @@ def verify_identity(authorization):
     user = request("/auth/v1/user", token=token)
 
     try:
+        if type(user) is not dict or user.get("is_anonymous") is True:
+            raise ValueError("Anonymous or malformed account")
         return str(UUID(user["id"])), user
     except (ValueError, TypeError, KeyError, AttributeError):
         raise HTTPException(401, "Invalid user")
@@ -96,14 +98,24 @@ def _verified_token_aal2(authorization, uid):
         return False
 
 
+def mfa_required(role):
+    """Keep existing administrator enforcement; stage all-account rollout."""
+    if role not in ("administrator", "leader", "member", "public", "user"):
+        raise HTTPException(503, "Account policy unavailable")
+    rollout = os.environ.get("AGENTGUARD_REQUIRE_ALL_MFA", "0")
+    if rollout not in ("0", "1"):
+        raise HTTPException(503, "MFA policy configuration unavailable")
+    return role == "administrator" or rollout == "1"
+
+
 def _require_verified_mfa(authorization, uid):
     if not _verified_token_aal2(authorization, uid):
-        raise HTTPException(403, "Administrator 2FA required. Open Account, Check MFA status, then Verify current session.")
+        raise HTTPException(403, "2FA required. Open Account, Check MFA status, then set up or verify your authenticator.")
 
 
 def verify_scan_user(authorization):
     uid, _ = verify_identity(authorization)
-    if read_account_policy(uid)["role"] == "administrator":
+    if mfa_required(read_account_policy(uid)["role"]):
         _require_verified_mfa(authorization, uid)
     return uid
 

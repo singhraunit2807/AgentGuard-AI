@@ -1,0 +1,25 @@
+name: All-account MFA staged rollout review
+on:
+  push:
+    branches: [audit/auth-session-hardening-20261224]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install isolated dependencies
+        run: python3 -m pip install fastapi==0.115.12
+      - name: Verify auth policy and existing administrator MFA
+        working-directory: demo
+        run: |
+          python3 -m py_compile backend/api/account_security.py backend/api/account_integration.py
+          python3 -m unittest -v test_all_account_mfa test_mandatory_admin_mfa
+      - name: Verify JS module syntax
+        run: |
+          node --input-type=module --check < demo/frontend/auth.workspace.bundle.js
+          node --input-type=module --check < demo/frontend/auth.workspace.entry.js

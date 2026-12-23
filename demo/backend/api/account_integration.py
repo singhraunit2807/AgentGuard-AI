@@ -112,7 +112,7 @@ def install_account_security(app):
         uid, user = security.verify_identity(authorization)
         payload = {"authenticated": True, **security.read_account_policy(uid)}
         # Bootstrap remains accessible before step-up; privileges do not.
-        payload["mfa_required"] = payload["role"] == "administrator"
+        payload["mfa_required"] = security.mfa_required(payload["role"])
         payload["mfa_verified"] = security._verified_token_aal2(authorization, uid)
         if include_usage:
             payload["identity"] = security.account_identity(user)
