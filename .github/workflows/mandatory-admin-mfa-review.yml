@@ -6,9 +6,12 @@ permissions:
   contents: read
 jobs:
   mfa:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e55e26dbdf3b578c7a6f4faed3b75d4a1d
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: Install minimal test dependencies
         run: python -m pip install fastapi==0.115.12
       - name: Check source syntax and mocked MFA policy
