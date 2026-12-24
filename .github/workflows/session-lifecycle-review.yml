@@ -1,0 +1,21 @@
+name: Active session lifecycle review
+on:
+  push:
+    branches: [audit/session-lifecycle-20261224]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install isolated dependencies
+        run: python3 -m pip install fastapi==0.115.12
+      - name: Test session lifecycle and MFA compatibility
+        working-directory: demo
+        run: |
+          python3 -m py_compile backend/api/account_security.py backend/api/account_integration.py
+          python3 -m unittest -v test_session_lifecycle test_mandatory_all_mfa

@@ -110,7 +110,7 @@ def install_account_security(app):
     @app.get("/api/v1/account/status")
     def account_status(authorization: str = Header(default=""), include_history: bool = False, include_usage: bool = False):
         uid, user = security.verify_identity(authorization)
-        payload = {"authenticated": True, **security.read_account_policy(uid)}
+        payload = {"authenticated": True, "session_active": True, **security.read_account_policy(uid)}
         # Bootstrap remains accessible before step-up; privileges do not.
         payload["mfa_required"] = security.mfa_required(payload["role"])
         payload["mfa_verified"] = security._verified_token_aal2(authorization, uid)

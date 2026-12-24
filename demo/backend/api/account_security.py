@@ -56,6 +56,17 @@ def request(path, method="GET", data=None, token=None, privileged=False):
     except Exception:
         raise HTTPException(503, "Account service unavailable")
 
+def verify_active_session(token):
+    """The provider's REST API validates the same JWT and checks current session.
+    No session IDs or user identifiers are accepted from the caller separately.
+    """
+    active = request("/rest/v1/rpc/agentguard_session_is_active", token=token)
+    if active is False:
+        raise HTTPException(401, "Session ended. Sign in again.")
+    if active is not True:
+        raise HTTPException(503, "Session verification unavailable")
+
+
 def verify_identity(authorization):
     scheme, _, token = (authorization or "").partition(" ")
 
@@ -67,9 +78,11 @@ def verify_identity(authorization):
     try:
         if type(user) is not dict or user.get("is_anonymous") is True:
             raise ValueError("Anonymous or malformed account")
-        return str(UUID(user["id"])), user
+        uid = str(UUID(user["id"]))
     except (ValueError, TypeError, KeyError, AttributeError):
         raise HTTPException(401, "Invalid user")
+    verify_active_session(token)
+    return uid, user
 
 def verify_user(authorization):
     uid, _ = verify_identity(authorization)
