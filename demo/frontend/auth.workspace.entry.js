@@ -40,15 +40,15 @@ function initAdministratorMfa(getClient, doc, win, request){
   const p=await r.json();
   if(p.authenticated!==true||!['administrator','leader','member','public','user'].includes(p.role))throw Error('ROLE');
   if(typeof p.mfa_verified!=='boolean'||typeof p.mfa_required!=='boolean')throw Error('MFA');
-  return {a,uid:u.user.id,role:p.role,verified:p.mfa_verified,required:p.mfa_required};
+  return {a,uid:u.user.id,role:p.role,verified:p.mfa_verified,required:p.mfa_required,recent:p.recent_totp_verified===true};
  }
  async function factors(a){const {data,error}=await a.auth.mfa.listFactors();if(error||!Array.isArray(data?.totp))throw Error('MFA');return data.totp.filter(f=>f.status==='verified'&&f.factor_type==='totp'&&typeof f.id==='string');}
  async function pending(a){const {data,error}=await a.auth.mfa.listFactors();if(error||!Array.isArray(data?.all))throw Error('MFA');return data.all.filter(f=>f.status==='unverified'&&f.factor_type==='totp'&&['AgentGuard administrator','AgentGuard account'].includes(f.friendly_name)&&typeof f.id==='string');}
  async function level(a){const {data,error}=await a.auth.mfa.getAuthenticatorAssuranceLevel();if(error||!data)throw Error('MFA');return data.currentLevel;}
  async function check(){
-  clear();const g=generation,{a,verified,required}=await context(),f=await factors(a),l=await level(a),p=f.length?[]:await pending(a);
+  clear();const g=generation,{a,verified,required,recent}=await context(),f=await factors(a),l=await level(a),p=f.length?[]:await pending(a);
   if(g!==generation)return;
-  if(f.length&&l==='aal2'&&verified){status('2FA enrolled · current session verified (AAL2).');return;}
+  if(f.length&&l==='aal2'&&verified){status('2FA enrolled · current session verified (AAL2). '+(recent?'Recent verification confirmed.':'Re-verify before sensitive profile changes.'));el('mfaStart').hidden=false;el('mfaStart').textContent='Re-verify authenticator';return;}
   if(f.length&&l==='aal2'&&!verified){status('Authenticator verified by provider, but server session verification is incomplete. Sign in again and check status.');return;}
   el('mfaStart').hidden=false;el('mfaStart').textContent=f.length?'Verify current session':p.length?'Continue unfinished setup':'Set up 2FA';
   status(f.length?'Authenticator enrolled. Verify your current session.':p.length?'An unfinished setup exists. Continue it using your authenticator, or discard that unfinished setup and start again.':(required?'2FA required for scanner access. Choose Set up 2FA.':'No verified authenticator enrolled. Choose Set up 2FA.'));
@@ -57,7 +57,7 @@ function initAdministratorMfa(getClient, doc, win, request){
   clear();const g=generation,{a,uid,role,verified}=await context(),f=await factors(a);
   if(g!==generation)return;
   el('mfaCancel').textContent='Cancel';
-  if(f.length){if(await level(a)==='aal2'){if(g===generation)status(verified?'2FA enrolled · current session verified (AAL2).':'Server session verification incomplete. Sign in again and check status.');return;}if(g!==generation)return;flow={id:f[0].id,uid,created:false};status('Enter your existing authenticator code.');}
+  if(f.length){if(g!==generation)return;flow={id:f[0].id,uid,created:false};status('Enter your existing authenticator code to verify or re-verify this session.');}
   else{
    const p=await pending(a);
    if(g!==generation)return;
@@ -84,7 +84,7 @@ function initAdministratorMfa(getClient, doc, win, request){
   if(error){status('Code not verified. Use the current six-digit AgentGuard-AI code; ensure automatic date and time is enabled on your phone.');return;}
   clear();const c=await context();if(c.uid!==uid){reset();return;}
   const fs=await factors(c.a),l=await level(c.a);
-  status(fs.some(x=>x.id===f.id)&&l==='aal2'&&c.verified?'2FA enrolled · current session verified (AAL2).':'Verification response received. Check status to confirm.');
+  status(fs.some(x=>x.id===f.id)&&l==='aal2'&&c.verified?'2FA enrolled · current session verified (AAL2). '+(c.recent?'Recent verification confirmed.':'Check status before sensitive changes.'):'Verification response received. Check status to confirm.');
  }
  async function cancel(){
   const f=flow;clear();

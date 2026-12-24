@@ -114,6 +114,7 @@ def install_account_security(app):
         # Bootstrap remains accessible before step-up; privileges do not.
         payload["mfa_required"] = security.mfa_required(payload["role"])
         payload["mfa_verified"] = security._verified_token_aal2(authorization, uid)
+        payload["recent_totp_verified"] = security.recent_totp_verified(authorization, uid)
         if include_usage:
             payload["identity"] = security.account_identity(user)
             try:
@@ -122,7 +123,10 @@ def install_account_security(app):
                 if exc.status_code != 503:
                     raise
                 payload["usage_unavailable"] = True
-        if include_history:
+        if include_history and not payload["mfa_verified"]:
+            payload["history_unavailable"] = True
+            payload["history_requires_mfa"] = True
+        elif include_history:
             try:
                 rows = read_history(uid, authorization)
                 if not isinstance(rows, list):

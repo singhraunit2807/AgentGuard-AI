@@ -73,6 +73,7 @@ def verify_identity(authorization):
 
 def verify_user(authorization):
     uid, _ = verify_identity(authorization)
+    _require_verified_mfa(authorization, uid)
     return uid
 
 
@@ -99,13 +100,29 @@ def _verified_token_aal2(authorization, uid):
 
 
 def mfa_required(role):
-    """Keep existing administrator enforcement; stage all-account rollout."""
+    """All supported authenticated roles require MFA for protected operations."""
     if role not in ("administrator", "leader", "member", "public", "user"):
         raise HTTPException(503, "Account policy unavailable")
-    rollout = os.environ.get("AGENTGUARD_REQUIRE_ALL_MFA", "0")
-    if rollout not in ("0", "1"):
-        raise HTTPException(503, "MFA policy configuration unavailable")
-    return role == "administrator" or rollout == "1"
+    return True
+
+
+def recent_totp_verified(authorization, uid):
+    """Check a provider-verified token for a TOTP event within ten minutes."""
+    if not _verified_token_aal2(authorization, uid):
+        return False
+    try:
+        payload = authorization.partition(" ")[2].split(".")[1]
+        claims = json.loads(base64.b64decode(
+            payload + "=" * (-len(payload) % 4), altchars=b"-_", validate=True))
+        events = claims.get("amr")
+        if type(events) is not list or len(events) > 32:
+            return False
+        now = time.time()
+        return any(type(e) is dict and e.get("method") == "totp"
+                   and type(e.get("timestamp")) is int
+                   and 0 <= now - e["timestamp"] <= 600 for e in events)
+    except (ValueError, TypeError, KeyError, AttributeError, UnicodeError):
+        return False
 
 
 def _require_verified_mfa(authorization, uid):
