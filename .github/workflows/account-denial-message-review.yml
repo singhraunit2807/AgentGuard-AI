@@ -1,0 +1,53 @@
+name: Account denial message isolated build
+on:
+  push:
+    branches: [fix/account-access-status-20261230]
+    paths:
+      - 'demo/frontend/auth.entry.js'
+      - '.github/workflows/account-denial-message-review.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify corrected status messaging and syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module --check < demo/frontend/auth.entry.js
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const source = fs.readFileSync('demo/frontend/auth.entry.js','utf8');
+          const expression = "e.status===403?'Administrator access denied. Verify your account session and authenticator status.':e.status===401?'Session could not be verified. Sign in again.':e.message";
+          assert.equal(source.split(expression).length, 2);
+          assert(!source.includes('Regular user: admin access denied.'));
+          for (const [status, expected] of [[403,'Administrator access denied. Verify your account session and authenticator status.'],[401,'Session could not be verified. Sign in again.'],[503,'Service unavailable']]) {
+            assert.equal(vm.runInNewContext(expression,{e:{status,message:'Service unavailable'}},{timeout:100}),expected);
+          }
+          console.log('PASS: 403, 401 and other-error message handling (isolated expression)');
+          NODE
+      - name: Rebuild auth browser bundle using existing lockfile
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$(mktemp -d)"
+          cp demo/frontend/auth.entry.js "$stage/"
+          cp demo/frontend/auth.build-lock.json "$stage/package-lock.json"
+          cd "$stage"
+          node -e 'const lock=require("./package-lock.json"); const deps=lock.packages[""].dependencies; require("fs").writeFileSync("package.json",JSON.stringify({name:lock.name,version:"1.0.0",private:true,dependencies:deps}))'
+          npm ci --ignore-scripts --no-audit --no-fund
+          ./node_modules/.bin/esbuild auth.entry.js --bundle --minify --platform=browser --format=esm --outfile=auth.bundle.js
+          test -s auth.bundle.js
+          node --input-type=module --check < auth.bundle.js
+          grep -Fq 'Administrator access denied. Verify your account session and authenticator status.' auth.bundle.js
+          grep -Fq 'Session could not be verified. Sign in again.' auth.bundle.js
+          if grep -Fq 'Regular user: admin access denied.' auth.bundle.js; then exit 1; fi
+          sha256sum auth.bundle.js
+          echo 'PASS: isolated bundle; no live deployment or authorization change'
