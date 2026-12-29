@@ -28,7 +28,9 @@ class ReviewServer(HTTPServer):
         sock.settimeout(2)
         return sock, address
 
-def make_server(authority, snapshot, worker_tokens, now=None):
+def make_server(authority, snapshot, worker_tokens, now=None, *, peer_check=None):
+    if peer_check is not None and not callable(peer_check):
+        raise ValueError("Invalid peer verification callback")
     if (not isinstance(worker_tokens, (tuple, list)) or not worker_tokens
         or len(worker_tokens) > 16 or not all(valid_token(t) for t in worker_tokens)
         or len(set(worker_tokens)) != len(worker_tokens)):
@@ -61,6 +63,14 @@ def make_server(authority, snapshot, worker_tokens, now=None):
                 or not any(hmac.compare_digest(supplied, expected) for expected in credentials)):
                 self.reply(401, DENIED)
                 return
+            if peer_check is not None:
+                try:
+                    matched = peer_check(self.connection, supplied)
+                except (OSError, ValueError, TypeError, AttributeError):
+                    matched = False
+                if matched is not True:
+                    self.reply(403, DENIED)
+                    return
             lengths = self.headers.get_all("Content-Length", [])
             if (self.headers.get_all("Transfer-Encoding", [])
                 or len(lengths) != 1 or not re.fullmatch(r"[0-9]{1,5}", lengths[0])
@@ -90,6 +100,10 @@ def verify_remote(port, token, raw):
         or type(raw) is not bytes or not 1 <= len(raw) <= MAX_LOCK_BYTES):
         return dict(DENIED)
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=4)
+    return verify_connection(conn, token, raw)
+
+def verify_connection(conn, token, raw):
+    """Internal response contract for a trusted, preconfigured transport."""
     try:
         conn.request("POST", ROUTE, body=raw, headers={
             "Authorization": "Bearer " + token,
