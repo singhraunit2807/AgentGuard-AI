@@ -1,0 +1,8 @@
+# Loopback worker review service — isolated acceptance
+
+The review service runs in a separate process on an ephemeral IPv4 loopback port, verifies signed evidence for a supervisor-supplied fixed inert snapshot and requires per-worker ephemeral bearer credentials. There is no remotely accessible listener, management route, key issuance, arbitrary path access, or skill execution. Changes occur through the separately trusted local authority fixture. Each verification reads current state. Two long-lived worker processes exercise actual local IPC/network requests before and after rotation and revocation. Other tests cover unapproved clients, loss of service/authority, restart, malformed evidence and unavailable management route.
+
+Run from demo: python -m unittest -v test_worker_review_service.
+
+## Scope and production blockers
+This is same-machine process separation and authenticated requests, not authenticated remote transport. Plain loopback HTTP does not authenticate the server or protect against a compromised local host. The parent supplies test secrets; no production credential issuance, secure distribution, token lifecycle, TLS, independent storage administration, hardware custody or multi-machine verification is provided. The service uses a fixed fixture and test clock, not a general production API. A response is point-in-time verification only. Dual-store rollback remains outside the tested trust boundary. Deployment requires a separate authenticated service design, protected monotonic state, independent review, access control and live multi-host acceptance. Keep production execution disabled.
