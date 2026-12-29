@@ -1,0 +1,9 @@
+# Persistent public-key review prototype
+
+This isolated SQLite prototype stores public keys, retired public-key fingerprints, scope and revision. It does not store private keys or provision production signing. The trusted caller must independently authenticate administrators and supply the current authoritative checkpoint for every operation. Local database transactions serialize changes; no database value is itself an authoritative checkpoint.
+
+## Crash and recovery boundary
+The database change commits before publication of its new checkpoint. Verification using the previous checkpoint denies after that commit. The caller must publish the new checkpoint through a separately protected, authenticated, monotonic compare-and-swap authority. This pilot does not implement that authority. Production recovery must reconcile the exact pending transaction against an independent audit record, never merely accept the local digest or restore an older checkpoint. A rollback of both the database and trusted checkpoint is NOT detected by this pilot. Do not cache the authority across requests; stale authority is unsafe. Use a trusted directory, restrictive OS access and authenticated management, none of which this prototype provisions.
+
+## Acceptance
+New tests use temporary stores and disposable keys: reopen after rotation/revocation, replacement, stale or missing checkpoint, restore using latest trusted checkpoint, missing and corrupt state, reinitialization and concurrent mutation. Reopening is not an OS crash simulation. Run from demo: python -m unittest -v test_persistent_review_keys. Production still needs independent checkpoint service, OS-level private-key custody, authenticated administrative controls, backup and crash recovery, distributed propagation and external review. No runtime execution or public service change.
