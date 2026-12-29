@@ -80,8 +80,12 @@ class PersistentTests(unittest.TestCase):
         self.assertFalse(self.path.exists())
 
     def test_corrupt_state_denies(self):
-        with sqlite3.connect(self.path) as db:
-            db.execute("UPDATE registry SET state='{}'")
+        db = sqlite3.connect(self.path)
+        try:
+            with db:
+                db.execute("UPDATE registry SET state='{}'")
+        finally:
+            db.close()
         self.assertFalse(self.valid(self.old, self.cp))
 
     def test_existing_registry_cannot_be_reinitialized(self):
