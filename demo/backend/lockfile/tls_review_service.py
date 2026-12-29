@@ -23,12 +23,6 @@ def make_tls_server(authority, snapshot, bindings, *, ca_file, cert_file, key_fi
         or len(set(bindings.values())) != len(bindings)):
         raise ValueError("Unique fixture certificate/credential bindings required")
     approved = dict(bindings)
-    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    context.minimum_version = ssl.TLSVersion.TLSv1_2
-    context.verify_mode = ssl.CERT_REQUIRED
-    context.load_verify_locations(cafile=str(ca_file))
-    context.load_cert_chain(certfile=str(cert_file), keyfile=str(key_file))
-
     def check_peer(connection, supplied):
         der = connection.getpeercert(binary_form=True)
         if not der:
@@ -36,8 +30,24 @@ def make_tls_server(authority, snapshot, bindings, *, ca_file, cert_file, key_fi
         expected = approved.get(hashlib.sha256(der).hexdigest())
         return expected is not None and hmac.compare_digest(supplied, "Bearer " + expected)
 
-    server = make_server(authority, snapshot, list(approved.values()),
-                         now=now, peer_check=check_peer)
+    return _make_tls_server(authority, snapshot, list(approved.values()), check_peer,
+                            ca_file=ca_file, cert_file=cert_file, key_file=key_file, now=now)
+
+def make_lifecycle_tls_server(authority, snapshot, lifecycle, *, ca_file, cert_file, key_file, now=None):
+    from backend.lockfile.workload_certificates import WorkloadCertificates
+    if not isinstance(lifecycle, WorkloadCertificates):
+        raise ValueError("Trusted workload certificate policy required")
+    return _make_tls_server(authority, snapshot, lifecycle.worker_tokens(), lifecycle.check_peer,
+                            ca_file=ca_file, cert_file=cert_file, key_file=key_file, now=now)
+
+def _make_tls_server(authority, snapshot, tokens, peer_check, *, ca_file, cert_file, key_file, now):
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.verify_mode = ssl.CERT_REQUIRED
+    context.load_verify_locations(cafile=str(ca_file))
+    context.load_cert_chain(certfile=str(cert_file), keyfile=str(key_file))
+
+    server = make_server(authority, snapshot, tokens, now=now, peer_check=peer_check)
     try:
         # Handshake happens on the accepted socket; existing timeout bounds I/O.
         server.socket = context.wrap_socket(server.socket, server_side=True,
