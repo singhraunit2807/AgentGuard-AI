@@ -1,0 +1,15 @@
+# Key custody, rotation and revocation — review pilot
+
+Scope: existing Ed25519 signed approval evidence and encrypted PKCS#8 key container. This branch adds a process-local public-key registry, revision-checked rotation/revocation, and tests using disposable keys. It never authorizes skill execution. It does not provision or migrate production credentials, expose a management API, or persist state.
+
+## Production acceptance gates (not implemented by this pilot)
+
+1. Select an approved OS credential store or managed signing service that actually supports the required Ed25519 operation and nonexportable key custody, or obtain explicit approval for encrypted offline custody. Verify provider capabilities and costs separately. Do not embed private keys in app bundles, repositories, environment dumps, logs, or skill packages. Production signing remains disabled until custody is approved.
+2. Separate the trusted administrator control plane from untrusted skill data. Require fresh authenticated administrative approval, an independent reviewer for lifecycle changes, least privilege, and audit records of public fingerprints, revision, operation, time, and outcome only. Do not store passwords, private keys, or raw skill contents in lifecycle logs.
+3. Persist the authoritative public-key state in protected transactional storage, with an independently trusted monotonic revision/checkpoint and rollback detection. On missing, stale, unverified or inconsistent state, deny. Enforce retirement permanently across restarts and all workers; do not reconstruct from an old snapshot or allow a skill to select its own trust root.
+4. Stage a new key using the approved custody provider; verify identity and a harmless signed fixture before controlled cutover. Rotate atomically, invalidate prior approval evidence, require a new review and signature, and verify every consumer uses current state. No overlap/grace period is assumed by the pilot. Plan for availability impact before cutover.
+5. On compromise, revoke immediately, stop affected signing, reject previous approvals, confirm propagation, preserve public audit evidence, investigate, and issue a fresh key only with authorized recovery. Never reactivate a retired key. Recovery restores the newest trusted state, not a stale backup. A completed revocation cannot undo already completed actions.
+6. Run isolated acceptance tests for store outages, stale caches, restart, backup restore, multi-worker race, audit persistence, authorized/unauthorized management, actual custody and provider-backed signing, and cross-surface propagation. Require independent review before deployment.
+
+## Pilot verification
+Run from demo: `python -m unittest -v test_key_lifecycle`. Nine new tests cover rotation, revocation, key reuse, stale revisions, concurrency, encrypted replacement interoperability, scope and malformed input, and explicit non-durability. Old verified tests need not be repeated for this isolated addition. No public execution, production signer, durable revocation or OS custody is claimed. The public beta remains analysis-only.
